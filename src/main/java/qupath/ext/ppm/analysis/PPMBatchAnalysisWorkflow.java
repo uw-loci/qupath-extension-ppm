@@ -31,6 +31,7 @@ import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
 import qupath.ext.ppm.service.ApposeArrays;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
 import qupath.fx.dialogs.Dialogs;
@@ -302,6 +303,11 @@ public class PPMBatchAnalysisWorkflow {
             if (panel.isPerpendicularitySelected()) {
                 PPMPreferences.setDilationUm(panel.getDilationUm());
                 PPMPreferences.setTacsThresholdDeg(panel.getTacsThreshold());
+            }
+
+            // Cancel keeps the settings window open.
+            if (!SetupEnvironmentDialog.confirmFirstBuild(dialog)) {
+                return;
             }
 
             dialog.close();

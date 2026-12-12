@@ -18,6 +18,8 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.ppm.PPMPreferences;
+import qupath.ext.ppm.service.ApposeEnvLocation;
 import qupath.ext.ppm.service.ApposePPMService;
 
 /**
@@ -42,6 +44,7 @@ public class SetupEnvironmentDialog {
     // UI components shared across states
     private VBox contentBox;
     private Label statusLabel;
+    private Label envPathLabel;
 
     /**
      * Creates a new setup dialog.
@@ -68,6 +71,32 @@ public class SetupEnvironmentDialog {
     /** Shows the dialog. */
     public void show() {
         stage.show();
+    }
+
+    /**
+     * Before a first build started outside this window, asks to set up now and offers the
+     * location. Call on the FX thread.
+     *
+     * @param owner owning window
+     * @return true when the environment is already built or the user chose to build it
+     */
+    public static boolean confirmFirstBuild(Window owner) {
+        if (ApposePPMService.isEnvironmentBuilt()) {
+            return true;
+        }
+        boolean build = ApposeEnvLocation.confirmFirstBuild(
+                owner, PPMPreferences::getEnvBaseDir, PPMPreferences::setEnvBaseDir, "about 500 MB", "Set up and run");
+        if (!build) {
+            logger.info("PPM environment setup declined; the analysis was not run");
+        }
+        return build;
+    }
+
+    /** Shows where the environment will be built, after a location change. */
+    private void refreshStatus() {
+        if (envPathLabel != null) {
+            envPathLabel.setText(ApposePPMService.getEnvironmentPath().toString());
+        }
     }
 
     // ==================== View States ====================
@@ -97,13 +126,19 @@ public class SetupEnvironmentDialog {
         meteredLabel.setWrapText(true);
         meteredLabel.setStyle("-fx-font-style: italic;");
 
-        // Environment location
+        // Environment location: chosen here, before the first download
         Label envLocLabel = new Label("Environment location:");
         envLocLabel.setFont(Font.font(null, FontWeight.BOLD, 12));
 
-        Label envPathLabel = new Label(ApposePPMService.getEnvironmentPath().toString());
+        javafx.scene.Node locationRow = ApposeEnvLocation.locationRow(
+                stage, PPMPreferences::getEnvBaseDir, PPMPreferences::setEnvBaseDir, this::refreshStatus);
+
+        Label envDirLabel = new Label("The environment folder:");
+        envPathLabel = new Label();
+        envPathLabel.setWrapText(true);
         envPathLabel.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
         envPathLabel.setPadding(new Insets(0, 0, 0, 8));
+        refreshStatus();
 
         // Buttons
         Button beginButton = new Button("Begin Setup");
@@ -122,7 +157,16 @@ public class SetupEnvironmentDialog {
 
         contentBox
                 .getChildren()
-                .addAll(titleLabel, descLabel, downloadLabel, meteredLabel, envLocLabel, envPathLabel, buttonBox);
+                .addAll(
+                        titleLabel,
+                        descLabel,
+                        downloadLabel,
+                        meteredLabel,
+                        envLocLabel,
+                        locationRow,
+                        envDirLabel,
+                        envPathLabel,
+                        buttonBox);
     }
 
     private void showInProgressView() {

@@ -23,6 +23,7 @@ import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
 import qupath.ext.ppm.service.ApposeArrays;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
 import qupath.fx.dialogs.Dialogs;
@@ -190,6 +191,9 @@ public class PPMPolarityPlotWorkflow {
         Optional<PolarityPlotConfigDialog.Result> chosen = PolarityPlotConfigDialog.show(gui.getStage(), imageData);
         if (chosen.isEmpty()) {
             logger.info("Polarity plot run cancelled");
+            return;
+        }
+        if (!SetupEnvironmentDialog.confirmFirstBuild(gui.getStage())) {
             return;
         }
 

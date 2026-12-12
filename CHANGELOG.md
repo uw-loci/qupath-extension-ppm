@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Python environment location is offered before the first download.** The setup window
+  shows the location with **Change...** and **Use default**, and an analysis started before the
+  environment exists asks first (Polarity Plot, Surface Perpendicularity, Batch PPM Analysis);
+  Cancel builds nothing. With a chosen location, pixi's download cache goes in `pixi-cache`
+  beside the environments instead of the home folder.
+
 ### Fixed
 
 - **The Python worker runs in UTF-8 mode on every host.** It starts with `PYTHONUTF8=1` (unless

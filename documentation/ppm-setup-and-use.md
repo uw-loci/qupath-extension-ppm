@@ -110,7 +110,9 @@ See: [PPM Reference Slide (Sunburst Calibration)](ppm-reference-slide.md)
 
 The PPM extension uses **Appose** to manage a Python environment for analysis computations. By default, this environment is built in `~/.local/share/appose`. On HPC clusters and managed desktops where the home directory has limited disk quota, this can fail with "Quota exceeded" errors.
 
-**To configure a different location:**
+The location is offered before the first download: the first time an analysis needs the environment, PPM asks before setting it up and shows where it will go, with **Change...** and **Use default**; the setup window (**Extensions > PPM Analysis > PPM Analysis Environment...**) offers the same choice. With a chosen location, pixi's download cache goes in a `pixi-cache` folder beside the environments instead of your home folder.
+
+**To configure a different location in Preferences:**
 
 1. Open QuPath and go to **Edit > Preferences** (or **QuPath > Preferences** on macOS)
 2. In the Preferences pane, look for **PPM: Python environment** category
