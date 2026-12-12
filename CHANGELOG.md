@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **PPM windows use the QPSC look.** The analysis windows (Hue Range Filter, Polarity Plot and
+  its Run on Objects dialog, Surface Perpendicularity and its results, Batch PPM Analysis and its
+  progress window, the mask preview, the back-propagation confirmation) carry a PPM header band or
+  stripe with a PPM chip, group their settings in cards and keep their buttons in a bar at the
+  bottom; the environment setup and Python console windows carry the
+  neutral "No modality" cue. Colors follow QuPath's light and dark themes, including the text on
+  the plots. Long names wrap instead of being cut, and sample names with underscores show in full
+  in the batch list (an underscore used to be taken as a keyboard shortcut marker).
+- **Requires the QPSC release after 0.14.0** (built against the QPSC 0.14.0 development line that
+  carries the shared window styling). With an older QPSC, PPM shows "PPM Analysis - QPSC Update
+  Needed" at startup and its menu offers only **Update QPSC extension (required)...**.
+
 - **The Python environment location is offered before the first download.** The setup window
   shows the location with **Change...** and **Use default**, and an analysis started before the
   environment exists asks first (Polarity Plot, Surface Perpendicularity, Batch PPM Analysis);

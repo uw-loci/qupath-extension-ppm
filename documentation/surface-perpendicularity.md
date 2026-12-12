@@ -220,12 +220,12 @@ image shows through cleanly. The colormap matches Fig 4 E/F of [Qian et al.
 How to use it in the viewer:
 
 - Each annotation block in the results panel now has a **Show orientation overlay**
-  button on its header. Clicking it loads that annotation's PNG and shows it
+  button under its title. Clicking it loads that annotation's PNG and shows it
   in the viewer, anchored to the analysed region.
 - Only one orientation overlay can be active at a time -- clicking **Show**
   on a different annotation replaces it.
-- The panel's title row has a **Hide orientation overlay** button to remove
-  it entirely.
+- The bar along the bottom of the results window has a **Hide orientation overlay**
+  button to remove it entirely.
 - QuPath's master "Show pixel classification" toggle and the standard opacity
   slider control the overlay's visibility and transparency, exactly as they
   do for the DL pixel classifier overlays.
@@ -256,7 +256,7 @@ When window analysis is enabled, two additional files are written:
 
 ### Saving results
 
-The results window has three buttons in its title row:
+The results window has three buttons in the bar along its bottom:
 
 - **Hide orientation overlay** -- removes the orientation-heatmap overlay from
   the viewer (no effect if nothing is currently shown). The per-annotation
