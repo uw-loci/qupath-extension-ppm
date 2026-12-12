@@ -20,22 +20,24 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -48,6 +50,7 @@ import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
 import qupath.ext.ppm.service.ApposeArrays;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
@@ -303,16 +306,37 @@ public class PPMPerpendicularityWorkflow {
             double pixelSizeUm,
             List<String> classNames,
             Collection<PathObject> allAnnotations) {
+        buildConfigDialog(
+                        gui, imageData, project, currentEntry, calibrationPath, pixelSizeUm, classNames, allAnnotations)
+                .show();
+    }
+
+    /**
+     * Builds the configuration window without showing it.
+     *
+     * @return the window; Run starts the analysis, Cancel closes it
+     */
+    static Stage buildConfigDialog(
+            QuPathGUI gui,
+            ImageData<BufferedImage> imageData,
+            Project<BufferedImage> project,
+            ProjectImageEntry<BufferedImage> currentEntry,
+            String calibrationPath,
+            double pixelSizeUm,
+            List<String> classNames,
+            Collection<PathObject> allAnnotations) {
 
         Stage dialog = new Stage();
         dialog.setTitle("Surface Perpendicularity Analysis");
-        dialog.initOwner(gui.getStage());
+        if (gui != null) {
+            dialog.initOwner(gui.getStage());
+        }
+        PpmStyle.markPpmOwnCue(dialog);
 
         Button helpButton = DocumentationHelper.createHelpButton("ppmPerpendicularity");
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(8);
-        grid.setPadding(new Insets(15));
+        List<Node> sections = new ArrayList<>();
+        GridPane grid = formGrid();
+        sections.add(PpmStyle.card("Boundary and TACS", "ion4-md-analytics", grid));
 
         int row = 0;
 
@@ -325,9 +349,7 @@ public class PPMPerpendicularityWorkflow {
                         ? "\nBirefringence: " + previewSet.birefImage.getImageName()
                         : "\nBirefringence: not found (threshold masking unavailable)"));
         imageInfoLabel.setWrapText(true);
-        imageInfoLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #555;");
-        grid.add(imageInfoLabel, 0, row, 3, 1);
-        row++;
+        imageInfoLabel.getStyleClass().add("q-note");
 
         // Annotation class selector
         Label boundaryClassLabel = new Label("Boundary annotation class:");
@@ -344,9 +366,10 @@ public class PPMPerpendicularityWorkflow {
         }
         grid.add(classChoice, 1, row);
 
-        // Annotation count label
-        Label countLabel = new Label();
-        grid.add(countLabel, 2, row);
+        row++;
+        // Annotation count, under the class it counts
+        Label countLabel = PpmStyle.note("");
+        grid.add(countLabel, 1, row);
         row++;
 
         // Update count when class changes
@@ -447,10 +470,9 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         // --- Extended TACS section ---
-        Label extTacsHeader = new Label("Extended TACS (TACS-1/2/3)");
-        extTacsHeader.setStyle("-fx-font-weight: bold; -fx-padding: 8 0 2 0;");
-        grid.add(extTacsHeader, 0, row, 3, 1);
-        row++;
+        grid = formGrid();
+        sections.add(PpmStyle.card("Extended TACS (TACS-1/2/3)", "ion4-md-color-filter", grid));
+        row = 0;
 
         CheckBox extendedTacsBox = new CheckBox("Enable TACS-1 classification");
         extendedTacsBox.setSelected(PPMPreferences.getExtendedTACSEnabled());
@@ -521,10 +543,9 @@ public class PPMPerpendicularityWorkflow {
         });
 
         // --- Smoothing & cleanup section ---
-        Label smoothHeader = new Label("Smoothing & Cleanup");
-        smoothHeader.setStyle("-fx-font-weight: bold; -fx-padding: 8 0 2 0;");
-        grid.add(smoothHeader, 0, row, 3, 1);
-        row++;
+        grid = formGrid();
+        sections.add(PpmStyle.card("Smoothing & Cleanup", "ion4-md-brush", grid));
+        row = 0;
 
         Label bndSmoothLabel = new Label("Boundary smoothing (px):");
         bndSmoothLabel.setTooltip(new Tooltip("Gaussian sigma for smoothing the boundary contour (0-20 px)"));
@@ -590,10 +611,9 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         // --- Window analysis section ---
-        Label windowHeader = new Label("Window Analysis");
-        windowHeader.setStyle("-fx-font-weight: bold; -fx-padding: 8 0 2 0;");
-        grid.add(windowHeader, 0, row, 3, 1);
-        row++;
+        grid = formGrid();
+        sections.add(PpmStyle.card("Window Analysis", "ion4-md-grid", grid));
+        row = 0;
 
         CheckBox windowEnabledCheck = new CheckBox("Enable moving-window alignment");
         windowEnabledCheck.setSelected(PPMPreferences.getWindowAnalysisEnabled());
@@ -612,7 +632,7 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         Label windowSizeLabel = new Label("Window size (um):");
-        windowSizeLabel.setStyle("-fx-padding: 0 0 0 16;");
+        windowSizeLabel.setPadding(PpmStyle.indent());
         windowSizeLabel.setTooltip(new Tooltip("Side length of each square window in microns (1-200)."));
         grid.add(windowSizeLabel, 0, row);
         Spinner<Double> windowSizeSpinner = new Spinner<>(
@@ -629,7 +649,7 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         Label windowOverlapLabel = new Label("Window overlap (%):");
-        windowOverlapLabel.setStyle("-fx-padding: 0 0 0 16;");
+        windowOverlapLabel.setPadding(PpmStyle.indent());
         windowOverlapLabel.setTooltip(new Tooltip("Overlap between adjacent windows as a percentage (0-90)."));
         grid.add(windowOverlapLabel, 0, row);
         Spinner<Integer> windowOverlapSpinner = new Spinner<>(
@@ -645,7 +665,7 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         CheckBox windowObjectsCheck = new CheckBox("Create per-window detection objects");
-        windowObjectsCheck.setStyle("-fx-padding: 0 0 0 16;");
+        windowObjectsCheck.setPadding(PpmStyle.indent());
         windowObjectsCheck.setSelected(PPMPreferences.getWindowCreateObjects());
         Tooltip windowObjectsTip = new Tooltip("When checked, one rectangular PathDetectionObject is\n"
                 + "added to the hierarchy per non-empty window, carrying\n"
@@ -670,10 +690,9 @@ public class PPMPerpendicularityWorkflow {
         windowEnabledCheck.selectedProperty().addListener((obs, oldV, newV) -> refreshWindowEnabled.run());
 
         // --- Foreground detection section ---
-        Label filterHeader = new Label("Foreground Detection");
-        filterHeader.setStyle("-fx-font-weight: bold; -fx-padding: 8 0 2 0;");
-        grid.add(filterHeader, 0, row, 3, 1);
-        row++;
+        grid = formGrid();
+        sections.add(PpmStyle.card("Foreground Detection", "ion4-md-eye", grid));
+        row = 0;
 
         // Radio toggle: threshold vs pixel classifier
         ToggleGroup foregroundToggle = new ToggleGroup();
@@ -719,7 +738,7 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         Label birefBlurLabel = new Label("Gaussian blur (px):");
-        birefBlurLabel.setStyle("-fx-padding: 0 0 0 16;");
+        birefBlurLabel.setPadding(PpmStyle.indent());
         birefBlurLabel.setTooltip(
                 new Tooltip("Pre-blur applied to the biref image before thresholding (0-10 px). 0 = no blur."));
         grid.add(birefBlurLabel, 0, row);
@@ -789,7 +808,7 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         Label hsvBlurLabel = new Label("Gaussian blur (px):");
-        hsvBlurLabel.setStyle("-fx-padding: 0 0 0 16;");
+        hsvBlurLabel.setPadding(PpmStyle.indent());
         hsvBlurLabel.setTooltip(new Tooltip("Pre-blur applied to the RGB image before HSV saturation /\n"
                 + "value / min-intensity thresholding (0-10 px). 0 = no blur."));
         grid.add(hsvBlurLabel, 0, row);
@@ -850,14 +869,13 @@ public class PPMPerpendicularityWorkflow {
         row++;
 
         // Paper reference
-        Label refLabel = new Label("Based on PS-TACS: Qian et al., Am J Pathol 2025");
-        refLabel.setStyle("-fx-text-fill: #4444aa; -fx-font-size: 10px;");
-        grid.add(refLabel, 0, row, 3, 1);
-        row++;
+        Label refLabel = PpmStyle.note("Based on PS-TACS: Qian et al., Am J Pathol 2025");
 
         // DOI link
         Label doiLabel = new Label("DOI: 10.1016/j.ajpath.2025.04.017");
-        doiLabel.setStyle("-fx-text-fill: #4444aa; -fx-font-size: 10px; -fx-cursor: hand; -fx-underline: true;");
+        doiLabel.getStyleClass().add("q-note");
+        doiLabel.setUnderline(true);
+        doiLabel.setCursor(javafx.scene.Cursor.HAND);
         doiLabel.setOnMouseClicked(e -> {
             try {
                 java.awt.Desktop.getDesktop().browse(new java.net.URI("https://doi.org/10.1016/j.ajpath.2025.04.017"));
@@ -865,8 +883,6 @@ public class PPMPerpendicularityWorkflow {
                 logger.debug("Could not open DOI link: {}", ex.getMessage());
             }
         });
-        grid.add(doiLabel, 0, row, 3, 1);
-        row++;
 
         // Buttons
         Button previewButton = new Button("Preview mask...");
@@ -890,9 +906,7 @@ public class PPMPerpendicularityWorkflow {
         });
         Button runButton = new Button("Run Analysis");
         Button cancelButton = new Button("Cancel");
-        HBox buttons = new HBox(10, previewButton, runButton, cancelButton);
-        buttons.setPadding(new Insets(10, 0, 0, 0));
-        grid.add(buttons, 0, row, 3, 1);
+        runButton.setDefaultButton(true);
 
         cancelButton.setOnAction(e -> dialog.close());
         runButton.setOnAction(e -> {
@@ -1388,21 +1402,38 @@ public class PPMPerpendicularityWorkflow {
             });
         });
 
-        VBox dialogRoot = new VBox(grid);
-        if (helpButton != null) {
-            HBox helpBar = new HBox(helpButton);
-            helpBar.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-            helpBar.setPadding(new Insets(5, 10, 0, 10));
-            dialogRoot.getChildren().add(0, helpBar);
-        }
+        VBox body = PpmStyle.body(imageInfoLabel);
+        body.getChildren().addAll(sections);
+        body.getChildren().addAll(refLabel, doiLabel);
+        VBox dialogRoot = new VBox(
+                PpmStyle.band(
+                        "Surface Perpendicularity Analysis",
+                        "Fiber angles relative to a boundary annotation, with TACS scoring.",
+                        helpButton),
+                PpmStyle.scroll(body),
+                PpmStyle.actions(previewButton, PpmStyle.hspacer(), cancelButton, runButton));
 
-        ScrollPane scrollPane = new ScrollPane(dialogRoot);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background-color: transparent;");
-
-        dialog.setScene(new Scene(scrollPane, 550, 650));
+        dialog.setScene(new Scene(dialogRoot, 600, 760));
         dialog.setResizable(true);
-        dialog.show();
+        return dialog;
+    }
+
+    /**
+     * A label / control / note grid for one settings card: labels keep their full width and
+     * wrap only when the window is narrower than the longest one.
+     */
+    private static GridPane formGrid() {
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        ColumnConstraints label = new ColumnConstraints();
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints control = new ColumnConstraints();
+        control.setHgrow(Priority.SOMETIMES);
+        ColumnConstraints note = new ColumnConstraints();
+        note.setMinWidth(Region.USE_PREF_SIZE);
+        grid.getColumnConstraints().addAll(label, control, note);
+        return grid;
     }
 
     private static AnnotationResult computeForAnnotation(
@@ -1955,11 +1986,12 @@ public class PPMPerpendicularityWorkflow {
     private static void ensureResultWindow(QuPathGUI gui) {
         if (resultWindow == null || !resultWindow.isShowing()) {
             resultPanel = new PPMPerpendicularityPanel();
-            Scene scene = new Scene(resultPanel, 550, 600);
+            Scene scene = new Scene(buildResultWindowContent(resultPanel), 620, 680);
             resultWindow = new Stage();
             resultWindow.setTitle("Surface Perpendicularity Analysis - Results");
             resultWindow.setScene(scene);
             resultWindow.initOwner(gui.getStage());
+            PpmStyle.markPpmOwnCue(resultWindow);
         } else {
             resultPanel.clear();
         }
@@ -2148,5 +2180,21 @@ public class PPMPerpendicularityWorkflow {
             logger.warn("Failed to create mask detection: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * The results window's content: PPM band, then the results panel.
+     *
+     * @param panel the results panel
+     * @return the scene root
+     */
+    static VBox buildResultWindowContent(PPMPerpendicularityPanel panel) {
+        VBox.setVgrow(panel, Priority.ALWAYS);
+        return new VBox(
+                PpmStyle.band(
+                        "Surface Perpendicularity Analysis - Results",
+                        "Per-annotation fiber angles and TACS scores.",
+                        DocumentationHelper.createHelpButton("ppmPerpendicularity")),
+                panel);
     }
 }

@@ -1,15 +1,17 @@
 package qupath.ext.ppm.analysis;
 
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import qupath.ext.ppm.ui.PpmStyle;
+import qupath.ext.qpsc.ui.style.Card;
 
 /**
  * JavaFX panel that renders a polar histogram (rose diagram) of PPM fiber
@@ -42,20 +44,34 @@ public class PolarHistogramPanel extends VBox {
     private String annotationName;
 
     public PolarHistogramPanel() {
-        setSpacing(8);
-        setPadding(new Insets(10));
+        getStyleClass().add("q-body");
         setAlignment(Pos.TOP_CENTER);
 
-        titleLabel = new Label("PPM Polarity Plot");
-        titleLabel.setFont(Font.font("System", FontWeight.BOLD, 14));
+        titleLabel = PpmStyle.withClass(new Label("PPM Polarity Plot"), "q-card-title");
+        titleLabel.setWrapText(true);
+        titleLabel.setMaxWidth(Double.MAX_VALUE);
 
         canvas = new Canvas(CANVAS_SIZE, CANVAS_SIZE / 2 + TOP_MARGIN + BOTTOM_MARGIN);
 
-        statsLabel = new Label();
-        statsLabel.setFont(Font.font("Monospaced", 13));
+        statsLabel = PpmStyle.mono(PpmStyle.withClass(new Label(), "q-label"));
         statsLabel.setWrapText(true);
+        statsLabel.setMaxWidth(Double.MAX_VALUE);
+        // The axis labels take the text color the stylesheet gives this label.
+        statsLabel.textFillProperty().addListener((obs, o, n) -> render());
 
-        getChildren().addAll(titleLabel, canvas, statsLabel);
+        // The plot follows the card's width, so a narrow window shrinks it instead of scrolling.
+        Pane canvasHolder = new Pane(canvas);
+        canvasHolder.setMinWidth(0);
+        canvasHolder.setPrefWidth(CANVAS_SIZE);
+        canvasHolder.setMaxWidth(CANVAS_SIZE);
+        canvasHolder.setMinHeight(canvas.getHeight());
+        canvasHolder.setPrefHeight(canvas.getHeight());
+        canvas.widthProperty().bind(canvasHolder.widthProperty());
+        canvas.widthProperty().addListener((obs, o, n) -> render());
+
+        Card plot = Card.plain(titleLabel, canvasHolder, statsLabel);
+        plot.getContent().setAlignment(Pos.TOP_CENTER);
+        getChildren().add(plot);
         VBox.setVgrow(canvas, Priority.NEVER);
     }
 
@@ -177,7 +193,7 @@ public class PolarHistogramPanel extends VBox {
                 centerX - radius, centerY - radius, radius * 2, radius * 2, 0, 180, javafx.scene.shape.ArcType.OPEN);
 
         // Draw angle labels
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statsLabel));
         gc.setFont(Font.font("System", FontWeight.BOLD, 12));
         gc.fillText("0", centerX + radius + 6, centerY + 14);
         gc.fillText("90", centerX - 6, centerY - radius - 6);

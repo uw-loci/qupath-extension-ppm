@@ -19,7 +19,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -31,6 +30,7 @@ import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
 import qupath.ext.ppm.service.ApposeArrays;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
@@ -269,8 +269,8 @@ public class PPMBatchAnalysisWorkflow {
         Stage dialog = new Stage();
         dialog.setTitle("Batch PPM Analysis");
         dialog.initOwner(gui.getStage());
+        PpmStyle.markPpmOwnCue(dialog);
 
-        javafx.scene.control.Button helpButton = DocumentationHelper.createHelpButton("ppmBatchAnalysis");
         PPMBatchAnalysisPanel panel = new PPMBatchAnalysisPanel(discoveredSets, allClasses);
 
         panel.setOnCancel(dialog::close);
@@ -326,16 +326,66 @@ public class PPMBatchAnalysisWorkflow {
                     panel.getFillHoles());
         });
 
-        VBox dialogRoot = new VBox(panel);
-        if (helpButton != null) {
-            javafx.scene.layout.HBox helpBar = new javafx.scene.layout.HBox(helpButton);
-            helpBar.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-            helpBar.setPadding(new Insets(5, 10, 0, 10));
-            dialogRoot.getChildren().add(0, helpBar);
-        }
-        javafx.scene.layout.VBox.setVgrow(panel, javafx.scene.layout.Priority.ALWAYS);
-        dialog.setScene(new Scene(dialogRoot, 600, 700));
+        dialog.setScene(new Scene(buildConfigContent(panel, discoveredSets.size()), 620, 720));
         dialog.show();
+    }
+
+    /**
+     * The settings window's content: PPM band with the set count and help button, then the panel.
+     *
+     * @param panel    the settings panel
+     * @param setCount number of analysis sets found in the project
+     * @return the scene root
+     */
+    static VBox buildConfigContent(PPMBatchAnalysisPanel panel, int setCount) {
+        javafx.scene.layout.VBox.setVgrow(panel, javafx.scene.layout.Priority.ALWAYS);
+        return new VBox(
+                PpmStyle.band(
+                        "Batch PPM Analysis",
+                        String.format("Found %d PPM analysis sets in this project.", setCount),
+                        DocumentationHelper.createHelpButton("ppmBatchAnalysis")),
+                panel);
+    }
+
+    /** The progress window of a running batch, and the controls the run updates. */
+    record ProgressWindow(
+            Stage stage,
+            javafx.scene.control.Label label,
+            javafx.scene.control.ProgressBar bar,
+            javafx.scene.control.Button cancel) {}
+
+    /**
+     * Builds the progress window without showing it. Cancel sets the batch's cancel flag.
+     *
+     * @param owner owning window; null for none
+     * @return the window and its controls
+     */
+    static ProgressWindow buildProgressWindow(javafx.stage.Window owner) {
+        Stage progressStage = new Stage();
+        progressStage.setTitle("Batch PPM Analysis - Running");
+        if (owner != null) {
+            progressStage.initOwner(owner);
+        }
+        PpmStyle.markPpmOwnCue(progressStage);
+
+        javafx.scene.control.Label progressLabel = new javafx.scene.control.Label("Starting...");
+        progressLabel.setWrapText(true);
+        javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar(0);
+        progressBar.setMaxWidth(Double.MAX_VALUE);
+        javafx.scene.control.Button cancelBtn = new javafx.scene.control.Button("Cancel");
+        cancelBtn.setOnAction(e -> {
+            cancelled.set(true);
+            cancelBtn.setDisable(true);
+            cancelBtn.setText("Cancelling...");
+        });
+
+        VBox root = new VBox(
+                PpmStyle.stripe("Batch PPM Analysis - Running", null),
+                PpmStyle.body(progressLabel, progressBar),
+                PpmStyle.actions(cancelBtn));
+        root.setPrefWidth(560);
+        progressStage.setScene(new Scene(root));
+        return new ProgressWindow(progressStage, progressLabel, progressBar, cancelBtn);
     }
 
     // ========================================================================
@@ -355,24 +405,10 @@ public class PPMBatchAnalysisWorkflow {
             double tacsThreshold,
             boolean fillHoles) {
 
-        Stage progressStage = new Stage();
-        progressStage.setTitle("Batch PPM Analysis - Running");
-        progressStage.initOwner(gui.getStage());
-
-        javafx.scene.control.Label progressLabel = new javafx.scene.control.Label("Starting...");
-        progressLabel.setWrapText(true);
-        javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar(0);
-        progressBar.setPrefWidth(500);
-        javafx.scene.control.Button cancelBtn = new javafx.scene.control.Button("Cancel");
-        cancelBtn.setOnAction(e -> {
-            cancelled.set(true);
-            cancelBtn.setDisable(true);
-            cancelBtn.setText("Cancelling...");
-        });
-
-        VBox progressBox = new VBox(10, progressLabel, progressBar, cancelBtn);
-        progressBox.setPadding(new Insets(15));
-        progressStage.setScene(new Scene(progressBox, 550, 120));
+        ProgressWindow progress = buildProgressWindow(gui.getStage());
+        Stage progressStage = progress.stage();
+        javafx.scene.control.Label progressLabel = progress.label();
+        javafx.scene.control.ProgressBar progressBar = progress.bar();
         progressStage.show();
 
         Path projectDir = project.getPath().getParent();

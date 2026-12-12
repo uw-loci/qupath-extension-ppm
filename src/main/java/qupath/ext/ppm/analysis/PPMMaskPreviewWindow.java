@@ -6,7 +6,6 @@ import java.awt.image.DataBufferUShort;
 import java.awt.image.WritableRaster;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.ChoiceBox;
@@ -29,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.gui.viewer.QuPathViewer;
@@ -77,6 +77,7 @@ final class PPMMaskPreviewWindow {
         Stage stage = new Stage();
         stage.initOwner(gui.getStage());
         stage.setTitle("Masks showing excluded pixels");
+        PpmStyle.markPpmOwnCue(stage);
 
         ImageView imageView = new ImageView();
         imageView.setPreserveRatio(true);
@@ -130,13 +131,14 @@ final class PPMMaskPreviewWindow {
         opacitySlider.setShowTickLabels(false);
         opacitySlider.setShowTickMarks(false);
         opacitySlider.setPrefWidth(180);
+        opacitySlider.setMinWidth(60);
+        HBox.setHgrow(opacitySlider, Priority.ALWAYS);
 
         ColorPicker colorPicker = new ColorPicker(parseHexColor(PPMPreferences.getMaskOverlayColor()));
         colorPicker.setTooltip(new Tooltip("Overlay colour for excluded pixels. Default avoids red/pink to\n"
                 + "remain visible on H&E and collagen hues."));
 
-        Label info = new Label();
-        info.setStyle("-fx-text-fill: #555; -fx-font-size: 11px;");
+        Label info = PpmStyle.note("");
 
         // Cached sampled data
         final BufferedImage[] sampledRGB = new BufferedImage[1];
@@ -356,19 +358,26 @@ final class PPMMaskPreviewWindow {
         HBox.setHgrow(modeSpacer, Priority.ALWAYS);
         HBox modeRow = new HBox(12, hsvMode, birefMode, modeSpacer, helpBtn);
         modeRow.setAlignment(Pos.CENTER_LEFT);
-        HBox controlRow = new HBox(8, new Label("Size:"), sizeChoice, resampleBtn);
+        HBox controlRow = new HBox(8, fixedLabel("Size:"), sizeChoice, resampleBtn);
         controlRow.setAlignment(Pos.CENTER_LEFT);
-        HBox opacityRow = new HBox(8, new Label("Opacity:"), opacitySlider, new Label("Color:"), colorPicker);
+        HBox opacityRow = new HBox(8, fixedLabel("Opacity:"), opacitySlider, fixedLabel("Color:"), colorPicker);
         opacityRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox root = new VBox(6, modeRow, controlRow, imageView, opacityRow, info);
-        root.setPadding(new Insets(8));
-        root.setAlignment(Pos.CENTER);
+        VBox body = PpmStyle.body(modeRow, controlRow, imageView, opacityRow, info);
+        body.setAlignment(Pos.CENTER);
+        VBox root = new VBox(PpmStyle.stripe("Masks showing excluded pixels", null), body);
 
         Scene scene = new Scene(root);
         stage.setScene(scene);
         stage.setAlwaysOnTop(true);
         stage.show();
+    }
+
+    /** A label that keeps its full text when the window narrows. */
+    private static Label fixedLabel(String text) {
+        Label l = new Label(text);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
     }
 
     private static javafx.scene.paint.Color parseHexColor(String hex) {

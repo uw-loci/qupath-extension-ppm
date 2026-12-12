@@ -10,21 +10,22 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import javafx.collections.FXCollections;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.lib.images.ImageData;
 import qupath.lib.objects.PathObject;
 import qupath.lib.objects.classes.PathClass;
@@ -72,25 +73,36 @@ public final class PolarityPlotConfigDialog {
      * @return populated {@link Result}, or empty if the user cancelled / picked an empty set
      */
     public static Optional<Result> show(Window owner, ImageData<?> imageData) {
-        PathObjectHierarchy hierarchy = imageData.getHierarchy();
+        Result[] holder = new Result[1];
+        Stage dialog = build(owner, imageData.getHierarchy(), holder);
+        dialog.showAndWait();
+        return Optional.ofNullable(holder[0]);
+    }
+
+    /**
+     * Builds the dialog without showing it.
+     *
+     * @param owner     owning window; null for none
+     * @param hierarchy the object hierarchy of the image whose objects are offered
+     * @param holder    receives the result when the user picks Run
+     * @return the dialog stage
+     */
+    static Stage build(Window owner, PathObjectHierarchy hierarchy, Result[] holder) {
         Collection<PathObject> selected = hierarchy.getSelectionModel().getSelectedObjects();
 
         Stage dialog = new Stage();
         dialog.setTitle("PPM Polarity Plot - Run on Objects");
-        dialog.initOwner(owner);
+        if (owner != null) {
+            dialog.initOwner(owner);
+        }
         dialog.initModality(Modality.APPLICATION_MODAL);
+        PpmStyle.markPpmOwnCue(dialog);
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(8);
-        grid.setPadding(new Insets(15));
 
         int row = 0;
-
-        Label header = new Label("Choose which objects to analyze.");
-        header.setStyle("-fx-font-weight: bold;");
-        grid.add(header, 0, row, 2, 1);
-        row++;
 
         ToggleGroup typeGroup = new ToggleGroup();
         RadioButton useSelection = new RadioButton("Use current selection (" + selected.size() + " objects)");
@@ -124,8 +136,7 @@ public final class PolarityPlotConfigDialog {
         grid.add(classList, 0, row, 2, 1);
         row++;
 
-        Label countLabel = new Label("");
-        countLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #555;");
+        Label countLabel = PpmStyle.note("");
         grid.add(countLabel, 0, row, 2, 1);
         row++;
 
@@ -177,11 +188,27 @@ public final class PolarityPlotConfigDialog {
         runButton.setDefaultButton(true);
         Button cancelButton = new Button("Cancel");
         cancelButton.setCancelButton(true);
-        HBox buttons = new HBox(10, runButton, cancelButton);
-        buttons.setPadding(new Insets(10, 0, 0, 0));
-        grid.add(buttons, 0, row, 2, 1);
+        ColumnConstraints full = new ColumnConstraints();
+        full.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().add(full);
+        classList.setMaxWidth(Double.MAX_VALUE);
+        classList.setMinWidth(0);
+        classList.setPrefWidth(200);
+        // Long class names wrap inside the list's width instead of running past it.
+        classList.setCellFactory(lv -> {
+            ListCell<String> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? null : item);
+                }
+            };
+            cell.setWrapText(true);
+            cell.setMnemonicParsing(false);
+            cell.setPrefWidth(0);
+            return cell;
+        });
 
-        Result[] holder = new Result[1];
         runButton.setOnAction(e -> {
             ObjectType type = (ObjectType) typeGroup.getSelectedToggle().getUserData();
             if (type == ObjectType.CURRENT_SELECTION) {
@@ -207,11 +234,15 @@ public final class PolarityPlotConfigDialog {
         });
         cancelButton.setOnAction(e -> dialog.close());
 
-        Scene scene = new Scene(grid, 460, 440);
-        dialog.setScene(scene);
-        dialog.showAndWait();
-
-        return Optional.ofNullable(holder[0]);
+        VBox.setVgrow(grid, Priority.ALWAYS);
+        VBox root = new VBox(
+                PpmStyle.stripe("PPM Polarity Plot - Run on Objects", "Choose which objects to analyze."),
+                PpmStyle.body(grid),
+                PpmStyle.actions(cancelButton, runButton));
+        VBox.setVgrow(root.getChildren().get(1), Priority.ALWAYS);
+        root.setPrefWidth(480);
+        dialog.setScene(new Scene(root));
+        return dialog;
     }
 
     private static String classNameFor(PathObject obj) {

@@ -2,17 +2,12 @@ package qupath.ext.ppm.ui;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -42,7 +37,8 @@ public class SetupEnvironmentDialog {
     private final Runnable onComplete;
 
     // UI components shared across states
-    private VBox contentBox;
+    private final VBox contentBox;
+    private final HBox actionsBar;
     private Label statusLabel;
     private Label envPathLabel;
 
@@ -61,10 +57,15 @@ public class SetupEnvironmentDialog {
             stage.initOwner(owner);
         }
         stage.setResizable(false);
+        PpmStyle.markNeutralOwnCue(stage);
 
+        contentBox = PpmStyle.body();
+        contentBox.setPrefWidth(520);
+        actionsBar = PpmStyle.actions();
         buildPreSetupView();
 
-        Scene scene = new Scene(contentBox);
+        VBox root = new VBox(PpmStyle.neutralStripe("PPM Analysis Environment Setup", null), contentBox, actionsBar);
+        Scene scene = new Scene(root);
         stage.setScene(scene);
     }
 
@@ -102,13 +103,7 @@ public class SetupEnvironmentDialog {
     // ==================== View States ====================
 
     private void buildPreSetupView() {
-        contentBox = new VBox(12);
-        contentBox.setPadding(new Insets(20));
-        contentBox.setPrefWidth(500);
-
-        // Title
-        Label titleLabel = new Label("PPM Analysis Environment Setup");
-        titleLabel.setFont(Font.font(null, FontWeight.BOLD, 14));
+        contentBox.getChildren().clear();
 
         // Description
         Label descLabel = new Label("This will download and install the Python environment required for "
@@ -122,13 +117,10 @@ public class SetupEnvironmentDialog {
         downloadLabel.setWrapText(true);
 
         // Metered connection warning
-        Label meteredLabel = new Label("[!] Not recommended on metered connections.");
-        meteredLabel.setWrapText(true);
-        meteredLabel.setStyle("-fx-font-style: italic;");
+        HBox meteredLabel = PpmStyle.inlineWarning("Not recommended on metered connections.");
 
         // Environment location: chosen here, before the first download
-        Label envLocLabel = new Label("Environment location:");
-        envLocLabel.setFont(Font.font(null, FontWeight.BOLD, 12));
+        Label envLocLabel = PpmStyle.withClass(new Label("Environment location:"), "q-card-title");
 
         javafx.scene.Node locationRow = ApposeEnvLocation.locationRow(
                 stage, PPMPreferences::getEnvBaseDir, PPMPreferences::setEnvBaseDir, this::refreshStatus);
@@ -136,7 +128,7 @@ public class SetupEnvironmentDialog {
         Label envDirLabel = new Label("The environment folder:");
         envPathLabel = new Label();
         envPathLabel.setWrapText(true);
-        envPathLabel.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
+        PpmStyle.mono(PpmStyle.withClass(envPathLabel, "q-note"));
         envPathLabel.setPadding(new Insets(0, 0, 0, 8));
         refreshStatus();
 
@@ -149,31 +141,15 @@ public class SetupEnvironmentDialog {
         cancelButton.setCancelButton(true);
         cancelButton.setOnAction(e -> stage.close());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox buttonBox = new HBox(8, spacer, beginButton, cancelButton);
-        buttonBox.setAlignment(Pos.CENTER_RIGHT);
+        actionsBar.getChildren().setAll(cancelButton, beginButton);
 
         contentBox
                 .getChildren()
-                .addAll(
-                        titleLabel,
-                        descLabel,
-                        downloadLabel,
-                        meteredLabel,
-                        envLocLabel,
-                        locationRow,
-                        envDirLabel,
-                        envPathLabel,
-                        buttonBox);
+                .addAll(descLabel, downloadLabel, meteredLabel, envLocLabel, locationRow, envDirLabel, envPathLabel);
     }
 
     private void showInProgressView() {
         contentBox.getChildren().clear();
-
-        Label titleLabel = new Label("PPM Analysis Environment Setup");
-        titleLabel.setFont(Font.font(null, FontWeight.BOLD, 14));
 
         Label inProgressLabel = new Label("Installing Python environment and dependencies...");
 
@@ -187,24 +163,15 @@ public class SetupEnvironmentDialog {
         cancelButton.setCancelButton(true);
         cancelButton.setOnAction(e -> stage.close());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox buttonBox = new HBox(8, spacer, cancelButton);
-        buttonBox.setAlignment(Pos.CENTER_RIGHT);
-
-        contentBox.getChildren().addAll(titleLabel, inProgressLabel, statusLabel, progressBar, buttonBox);
+        actionsBar.getChildren().setAll(cancelButton);
+        contentBox.getChildren().addAll(inProgressLabel, statusLabel, progressBar);
+        stage.sizeToScene();
     }
 
     private void showCompleteView() {
         contentBox.getChildren().clear();
 
-        Label titleLabel = new Label("PPM Analysis Environment Setup");
-        titleLabel.setFont(Font.font(null, FontWeight.BOLD, 14));
-
-        Label completeLabel = new Label("[OK] Environment setup complete!");
-        completeLabel.setFont(Font.font(null, FontWeight.BOLD, 13));
-        completeLabel.setStyle("-fx-text-fill: #2e7d32;");
+        HBox completeLabel = PpmStyle.statusLine("ion4-md-checkmark-circle", "q-ok-icon", "Environment setup complete");
 
         Label detailLabel = new Label("The PPM analysis environment is ready. You can now use:\n"
                 + "  - PPM Polarity Plot\n"
@@ -218,28 +185,17 @@ public class SetupEnvironmentDialog {
         closeButton.setDefaultButton(true);
         closeButton.setOnAction(e -> stage.close());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox buttonBox = new HBox(8, spacer, closeButton);
-        buttonBox.setAlignment(Pos.CENTER_RIGHT);
-
-        contentBox.getChildren().addAll(titleLabel, completeLabel, detailLabel, buttonBox);
+        actionsBar.getChildren().setAll(closeButton);
+        contentBox.getChildren().addAll(completeLabel, detailLabel);
+        stage.sizeToScene();
     }
 
     private void showErrorView(String errorMessage) {
         contentBox.getChildren().clear();
 
-        Label titleLabel = new Label("PPM Analysis Environment Setup");
-        titleLabel.setFont(Font.font(null, FontWeight.BOLD, 14));
+        HBox failedLabel = PpmStyle.statusLine("ion4-md-close-circle", "q-err-icon", "Environment setup failed");
 
-        Label failedLabel = new Label("Environment setup failed");
-        failedLabel.setFont(Font.font(null, FontWeight.BOLD, 13));
-        failedLabel.setStyle("-fx-text-fill: #c62828;");
-
-        Label errorLabel = new Label(errorMessage);
-        errorLabel.setWrapText(true);
-        errorLabel.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
+        Label errorLabel = PpmStyle.mono(PpmStyle.note(errorMessage));
 
         Button retryButton = new Button("Retry");
         retryButton.setDefaultButton(true);
@@ -249,13 +205,9 @@ public class SetupEnvironmentDialog {
         cancelButton.setCancelButton(true);
         cancelButton.setOnAction(e -> stage.close());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox buttonBox = new HBox(8, spacer, retryButton, cancelButton);
-        buttonBox.setAlignment(Pos.CENTER_RIGHT);
-
-        contentBox.getChildren().addAll(titleLabel, failedLabel, errorLabel, buttonBox);
+        actionsBar.getChildren().setAll(cancelButton, retryButton);
+        contentBox.getChildren().addAll(failedLabel, errorLabel);
+        stage.sizeToScene();
     }
 
     // ==================== Setup Execution ====================

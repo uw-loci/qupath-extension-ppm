@@ -23,6 +23,7 @@ import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
 import qupath.ext.ppm.service.ApposeArrays;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
@@ -522,22 +523,26 @@ public class PPMPolarityPlotWorkflow {
     private static void ensurePlotWindow(QuPathGUI gui) {
         if (plotWindow == null || !plotWindow.isShowing()) {
             plotPanel = new PolarHistogramPanel();
-            javafx.scene.layout.VBox wrapper = new javafx.scene.layout.VBox();
-            javafx.scene.control.Button docButton = DocumentationHelper.createHelpButton("ppmPolarityPlot");
-            if (docButton != null) {
-                javafx.scene.layout.HBox helpBar = new javafx.scene.layout.HBox(docButton);
-                helpBar.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-                helpBar.setPadding(new javafx.geometry.Insets(4, 8, 0, 0));
-                wrapper.getChildren().add(helpBar);
-            }
-            javafx.scene.layout.VBox.setVgrow(plotPanel, javafx.scene.layout.Priority.ALWAYS);
-            wrapper.getChildren().add(plotPanel);
-            Scene scene = new Scene(wrapper, 460, 520);
+            Scene scene = new Scene(buildPlotWindowContent(plotPanel), 480, 640);
             plotWindow = new Stage();
             plotWindow.setTitle("PPM Polarity Plot");
             plotWindow.setScene(scene);
             plotWindow.initOwner(gui.getStage());
             plotWindow.setAlwaysOnTop(false);
+            PpmStyle.markPpmOwnCue(plotWindow);
         }
+    }
+
+    /**
+     * The plot window's content: PPM band with the help button, then the plot, scrolling.
+     *
+     * @param panel the plot panel
+     * @return the scene root
+     */
+    static javafx.scene.layout.VBox buildPlotWindowContent(PolarHistogramPanel panel) {
+        javafx.scene.control.Button docButton = DocumentationHelper.createHelpButton("ppmPolarityPlot");
+        return new javafx.scene.layout.VBox(
+                PpmStyle.band("PPM Polarity Plot", "Fiber angle histogram of the chosen objects.", docButton),
+                PpmStyle.scroll(panel));
     }
 }

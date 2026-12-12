@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.ppm.PPMPreferences;
 import qupath.ext.ppm.analysis.PPMImageSetDiscovery.PPMAnalysisSet;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
 import qupath.fx.dialogs.Dialogs;
@@ -193,17 +194,8 @@ public class PPMHueRangeWorkflow {
             controlWindow.setAlwaysOnTop(false);
             controlWindow.setOnCloseRequest(e -> cleanup());
         }
-        javafx.scene.control.Button docButton = DocumentationHelper.createHelpButton("ppmHueRangeFilter");
-        javafx.scene.layout.VBox wrapper = new javafx.scene.layout.VBox();
-        if (docButton != null) {
-            javafx.scene.layout.HBox helpBar = new javafx.scene.layout.HBox(docButton);
-            helpBar.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-            helpBar.setPadding(new javafx.geometry.Insets(4, 8, 0, 0));
-            wrapper.getChildren().add(helpBar);
-        }
-        javafx.scene.layout.VBox.setVgrow(panel, javafx.scene.layout.Priority.ALWAYS);
-        wrapper.getChildren().add(panel);
-        controlWindow.setScene(new Scene(wrapper, 380, 580));
+        controlWindow.setScene(new Scene(buildWindowContent(panel), 420, 720));
+        PpmStyle.markPpmOwnCue(controlWindow);
         controlWindow.show();
         controlWindow.toFront();
 
@@ -314,5 +306,18 @@ public class PPMHueRangeWorkflow {
             activeOverlay.dispose();
             activeOverlay = null;
         }
+    }
+
+    /**
+     * The control window's content: PPM band with the help button, then the panel, scrolling.
+     *
+     * @param panel the control panel
+     * @return the scene root
+     */
+    static javafx.scene.layout.VBox buildWindowContent(PPMHueRangePanel panel) {
+        javafx.scene.control.Button docButton = DocumentationHelper.createHelpButton("ppmHueRangeFilter");
+        return new javafx.scene.layout.VBox(
+                PpmStyle.band("PPM Hue Range Filter", "Highlight pixels by fiber angle.", docButton),
+                PpmStyle.scroll(panel));
     }
 }

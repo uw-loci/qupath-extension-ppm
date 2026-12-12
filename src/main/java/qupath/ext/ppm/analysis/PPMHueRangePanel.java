@@ -2,7 +2,6 @@ package qupath.ext.ppm.analysis;
 
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -11,19 +10,23 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import qupath.ext.ppm.PPMPreferences;
+import qupath.ext.ppm.ui.PpmStyle;
 
 /**
  * JavaFX control panel for the PPM hue range filter overlay and detection creation.
@@ -73,16 +76,8 @@ public class PPMHueRangePanel extends VBox {
     private PPMCalibration calibration;
 
     public PPMHueRangePanel() {
-        setSpacing(10);
-        setPadding(new Insets(12));
+        getStyleClass().add("q-body");
         setAlignment(Pos.TOP_LEFT);
-
-        Label title = new Label("PPM Hue Range Filter");
-        title.setFont(Font.font("System", FontWeight.BOLD, 14));
-
-        // Angle range
-        Label angleLabel = new Label("Angle Range (degrees):");
-        angleLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 12));
 
         angleLowSlider = createSlider(0, 180, 0);
         angleLowSlider.setTooltip(new Tooltip("Lower bound of the angle range filter (0-180 deg).\n"
@@ -93,9 +88,7 @@ public class PPMHueRangePanel extends VBox {
         angleLowValueLabel = new Label("0");
         angleHighValueLabel = new Label("180");
 
-        GridPane angleGrid = new GridPane();
-        angleGrid.setHgap(8);
-        angleGrid.setVgap(4);
+        GridPane angleGrid = sliderGrid();
         Label lowLabel = new Label("Low:");
         lowLabel.setTooltip(new Tooltip("Lower bound of the angle range filter (0-180 deg)"));
         angleGrid.add(lowLabel, 0, 0);
@@ -110,12 +103,15 @@ public class PPMHueRangePanel extends VBox {
         angleLowValueLabel.setMinWidth(35);
         angleHighValueLabel.setMinWidth(35);
 
-        // Hue spectrum bar (colored by calibration)
+        // Hue spectrum bar (colored by calibration); follows the card's width
         hueBar = new Canvas(HUE_BAR_WIDTH, HUE_BAR_HEIGHT + 15);
-
-        // Thresholds
-        Label threshLabel = new Label("Validity Thresholds:");
-        threshLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 12));
+        Pane hueBarHolder = new Pane(hueBar);
+        hueBarHolder.setMinWidth(0);
+        hueBarHolder.setPrefWidth(HUE_BAR_WIDTH);
+        hueBarHolder.setMinHeight(HUE_BAR_HEIGHT + 15);
+        hueBarHolder.setPrefHeight(HUE_BAR_HEIGHT + 15);
+        hueBar.widthProperty().bind(hueBarHolder.widthProperty());
+        hueBar.widthProperty().addListener((obs, o, n) -> drawHueBar());
 
         double satDefault = PPMPreferences.getSaturationThreshold();
         double valDefault = PPMPreferences.getValueThreshold();
@@ -128,9 +124,7 @@ public class PPMHueRangePanel extends VBox {
         satValueLabel = new Label(String.format("%.2f", satDefault));
         valValueLabel = new Label(String.format("%.2f", valDefault));
 
-        GridPane threshGrid = new GridPane();
-        threshGrid.setHgap(8);
-        threshGrid.setVgap(4);
+        GridPane threshGrid = sliderGrid();
         Label satLabel = new Label("Saturation:");
         satLabel.setTooltip(new Tooltip("Minimum saturation threshold for valid pixels"));
         threshGrid.add(satLabel, 0, 0);
@@ -160,12 +154,7 @@ public class PPMHueRangePanel extends VBox {
         valValueLabel.setMinWidth(35);
         minIntValueLabel.setMinWidth(35);
 
-        // Appearance
-        Label appearLabel = new Label("Overlay Appearance:");
-        appearLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 12));
-
         colorPicker = new ColorPicker(Color.LIME);
-        colorPicker.setMaxWidth(80);
         colorPicker.setTooltip(new Tooltip("Choose the color used to highlight matching pixels.\n"
                 + "This color is overlaid on the image at the specified opacity."));
 
@@ -173,9 +162,7 @@ public class PPMHueRangePanel extends VBox {
         opacitySlider.setTooltip(new Tooltip("Opacity of the highlight overlay (0 = transparent, 1 = opaque)."));
         opacityValueLabel = new Label("0.50");
 
-        GridPane appearGrid = new GridPane();
-        appearGrid.setHgap(8);
-        appearGrid.setVgap(4);
+        GridPane appearGrid = sliderGrid();
         Label colorLabel = new Label("Color:");
         colorLabel.setTooltip(new Tooltip("Color used to highlight matching pixels in the overlay"));
         appearGrid.add(colorLabel, 0, 0);
@@ -189,9 +176,9 @@ public class PPMHueRangePanel extends VBox {
         opacityValueLabel.setMinWidth(35);
 
         // Stats
-        statsLabel = new Label("Adjust sliders to filter by angle range");
-        statsLabel.setFont(Font.font("Monospaced", 11));
-        statsLabel.setWrapText(true);
+        statsLabel = PpmStyle.mono(PpmStyle.note("Adjust sliders to filter by angle range"));
+        // The canvas labels take the text color the stylesheet gives this label.
+        statsLabel.textFillProperty().addListener((obs, o, n) -> drawHueBar());
 
         // Show/hide overlay checkbox
         showOverlayBox = new CheckBox("Show overlay");
@@ -213,11 +200,6 @@ public class PPMHueRangePanel extends VBox {
         overlayButtons.setAlignment(Pos.CENTER_LEFT);
 
         // --- Object Creation Section ---
-        Separator separator = new Separator();
-
-        Label detectLabel = new Label("Create Detection Objects:");
-        detectLabel.setFont(Font.font("System", FontWeight.SEMI_BOLD, 12));
-
         downsampleCombo = new ComboBox<>();
         downsampleCombo.getItems().addAll("1x (full resolution)", "2x", "4x", "8x", "16x");
         downsampleCombo.setValue("4x");
@@ -241,9 +223,7 @@ public class PPMHueRangePanel extends VBox {
             if (onCreateDetections != null) onCreateDetections.run();
         });
 
-        GridPane detectGrid = new GridPane();
-        detectGrid.setHgap(8);
-        detectGrid.setVgap(4);
+        GridPane detectGrid = sliderGrid();
         Label resLabel = new Label("Resolution:");
         resLabel.setTooltip(new Tooltip("Resolution level for detection creation.\n"
                 + "Higher downsamples are faster but produce coarser objects."));
@@ -260,20 +240,12 @@ public class PPMHueRangePanel extends VBox {
 
         getChildren()
                 .addAll(
-                        title,
-                        angleLabel,
-                        angleGrid,
-                        hueBar,
-                        threshLabel,
-                        threshGrid,
-                        appearLabel,
-                        appearGrid,
-                        statsLabel,
-                        overlayButtons,
-                        separator,
-                        detectLabel,
-                        detectGrid,
-                        detectButtons);
+                        PpmStyle.card("Angle Range (degrees)", "ion4-md-compass", angleGrid, hueBarHolder),
+                        PpmStyle.card("Validity Thresholds", "ion4-md-funnel", threshGrid),
+                        PpmStyle.card(
+                                "Overlay Appearance", "ion4-md-color-palette", appearGrid, statsLabel, overlayButtons),
+                        PpmStyle.card(
+                                "Create Detection Objects", "ion4-md-add-circle-outline", detectGrid, detectButtons));
 
         // Debounce timer for overlay parameter changes
         debounce = new PauseTransition(Duration.millis(DEBOUNCE_MS));
@@ -422,8 +394,8 @@ public class PPMHueRangePanel extends VBox {
         if (calibration == null) {
             gc.setFill(Color.gray(0.85));
             gc.fillRect(0, 0, w, HUE_BAR_HEIGHT);
-            gc.setFill(Color.gray(0.5));
-            gc.setFont(Font.font("System", 9));
+            gc.setFill(Color.gray(0.3));
+            gc.setFont(Font.font("System", 10));
             gc.fillText("No calibration loaded", 4, HUE_BAR_HEIGHT / 2 + 3);
             return;
         }
@@ -459,19 +431,41 @@ public class PPMHueRangePanel extends VBox {
         gc.strokeLine(lowPx, 0, lowPx, HUE_BAR_HEIGHT);
         gc.strokeLine(highPx, 0, highPx, HUE_BAR_HEIGHT);
 
-        // Degree labels
-        gc.setFill(Color.BLACK);
-        gc.setFont(Font.font("System", 9));
+        // Degree labels, under the bar on the window background
+        gc.setFill(PpmStyle.textColor(statsLabel));
+        gc.setFont(Font.font("System", 10));
         for (int deg = 0; deg <= 180; deg += 45) {
             double x = deg * w / 180.0;
             String label = String.valueOf(deg);
-            gc.fillText(label, x - (deg == 180 ? 10 : deg == 0 ? 0 : 4), HUE_BAR_HEIGHT + 12);
+            gc.setTextAlign(deg == 0 ? TextAlignment.LEFT : deg == 180 ? TextAlignment.RIGHT : TextAlignment.CENTER);
+            gc.fillText(label, x, HUE_BAR_HEIGHT + 12);
         }
+    }
+
+    /**
+     * A label / control / value grid: labels keep their full width, the middle column takes the
+     * room that is left.
+     */
+    private static GridPane sliderGrid() {
+        GridPane grid = new GridPane();
+        grid.setHgap(8);
+        grid.setVgap(6);
+        ColumnConstraints label = new ColumnConstraints();
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints control = new ColumnConstraints();
+        control.setHgrow(Priority.ALWAYS);
+        control.setMinWidth(60);
+        ColumnConstraints value = new ColumnConstraints();
+        value.setMinWidth(Region.USE_PREF_SIZE);
+        grid.getColumnConstraints().addAll(label, control, value);
+        return grid;
     }
 
     private static Slider createSlider(double min, double max, double value) {
         Slider slider = new Slider(min, max, value);
         slider.setPrefWidth(180);
+        slider.setMinWidth(60);
+        slider.setMaxWidth(Double.MAX_VALUE);
         slider.setBlockIncrement(1);
         return slider;
     }

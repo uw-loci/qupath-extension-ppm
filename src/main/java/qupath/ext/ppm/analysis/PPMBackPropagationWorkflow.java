@@ -22,10 +22,9 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.qpsc.controller.ForwardPropagationWorkflow;
 import qupath.ext.qpsc.utilities.AffineTransformManager;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
@@ -156,16 +155,12 @@ public class PPMBackPropagationWorkflow {
 
         int totalSubImages =
                 collections.stream().mapToInt(g -> g.subImages.size()).sum();
-        Label summaryLabel = new Label(
+        Label summaryLabel = PpmStyle.note(
                 String.format("Found %d collection(s) with %d sub-images total.", collections.size(), totalSubImages));
-        summaryLabel.setFont(Font.font("System", 11));
 
-        Label targetLabel = new Label("Target image:");
-        targetLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
-        Label classLabel = new Label("Annotation classes to propagate:");
-        classLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
-        Label optionsLabel = new Label("Options:");
-        optionsLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label targetLabel = PpmStyle.sectionLabel("Target image:");
+        Label classLabel = PpmStyle.sectionLabel("Annotation classes to propagate:");
+        Label optionsLabel = PpmStyle.sectionLabel("Options:");
 
         VBox dialogContent = new VBox(8);
         dialogContent.setPadding(new Insets(10));
@@ -192,7 +187,7 @@ public class PPMBackPropagationWorkflow {
                         includeMeasurementsCheck,
                         lockCheck);
 
-        boolean confirmed = Dialogs.showConfirmDialog("Back-Propagate Annotations", dialogContent);
+        boolean confirmed = PpmStyle.confirm(true, "Back-Propagate Annotations", dialogContent);
         if (!confirmed) return;
 
         boolean toOriginal = toOriginalRadio.isSelected();

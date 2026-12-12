@@ -154,6 +154,8 @@ public class PythonConsoleWindow {
             stage.initOwner(qupathGui.getStage());
         }
         stage.setTitle("PPM Analysis - Python Console");
+        // About the Python environment, not a modality: neutral cue.
+        PpmStyle.markNeutral(stage);
         stage.setWidth(800);
         stage.setHeight(500);
 

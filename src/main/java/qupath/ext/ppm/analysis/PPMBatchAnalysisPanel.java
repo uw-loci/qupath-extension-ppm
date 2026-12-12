@@ -2,22 +2,21 @@ package qupath.ext.ppm.analysis;
 
 import java.util.ArrayList;
 import java.util.List;
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 import qupath.ext.ppm.PPMPreferences;
+import qupath.ext.ppm.ui.PpmStyle;
 
 /**
  * JavaFX panel for configuring batch PPM analysis.
@@ -92,21 +91,8 @@ public class PPMBatchAnalysisPanel extends VBox {
      */
     public PPMBatchAnalysisPanel(List<AnalysisSetItem> items, List<String> availableClasses) {
         this.items = items;
-        setSpacing(8);
-        setPadding(new Insets(12));
-
-        // Title
-        Label title = new Label("Batch PPM Analysis");
-        title.setFont(Font.font("System", FontWeight.BOLD, 14));
-
-        Label subtitle = new Label(String.format("Found %d PPM analysis sets in this project.", items.size()));
-        subtitle.setFont(Font.font("System", 11));
-
-        getChildren().addAll(title, subtitle, new Separator());
 
         // --- Analysis set checklist ---
-        Label checklistLabel = new Label("Select analysis sets:");
-        checklistLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
 
         HBox checkAllBox = new HBox(8);
         Button checkAll = new Button("Check All");
@@ -118,21 +104,16 @@ public class PPMBatchAnalysisPanel extends VBox {
         VBox checklistContent = new VBox(4);
         for (AnalysisSetItem item : items) {
             CheckBox cb = new CheckBox(item.displayName);
+            cb.setWrapText(true);
+            cb.setMnemonicParsing(false);
+            cb.setMaxWidth(Double.MAX_VALUE);
             cb.setSelected(item.selected);
             cb.selectedProperty().addListener((obs, old, val) -> item.selected = val);
             checkBoxes.add(cb);
             checklistContent.getChildren().add(cb);
         }
 
-        ScrollPane checklistScroll = new ScrollPane(checklistContent);
-        checklistScroll.setFitToWidth(true);
-        checklistScroll.setPrefHeight(Math.min(200, items.size() * 28 + 10));
-
-        getChildren().addAll(checklistLabel, checkAllBox, checklistScroll, new Separator());
-
         // --- Analysis type selection ---
-        Label analysisLabel = new Label("Analysis types:");
-        analysisLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
 
         polarityCheck.setSelected(true);
         polarityCheck.setTooltip(
@@ -143,16 +124,13 @@ public class PPMBatchAnalysisPanel extends VBox {
                 + "Calculates both simple perpendicularity and PS-TACS (Tumor-Associated\n"
                 + "Collagen Signatures) classification based on fiber-boundary angles."));
 
-        getChildren().addAll(analysisLabel, polarityCheck, perpCheck, new Separator());
-
         // --- Perpendicularity parameters ---
-        Label perpLabel = new Label("Perpendicularity parameters:");
-        perpLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
-
         GridPane perpGrid = new GridPane();
         perpGrid.setHgap(10);
         perpGrid.setVgap(6);
-        perpGrid.setPadding(new Insets(0, 0, 0, 15));
+        ColumnConstraints labelColumn = new ColumnConstraints();
+        labelColumn.setMinWidth(Region.USE_PREF_SIZE);
+        perpGrid.getColumnConstraints().add(labelColumn);
 
         int row = 0;
 
@@ -222,7 +200,10 @@ public class PPMBatchAnalysisPanel extends VBox {
         // Enable/disable perp params based on checkbox
         perpGrid.disableProperty().bind(perpCheck.selectedProperty().not());
 
-        getChildren().addAll(perpLabel, perpGrid, new Separator());
+        VBox body = PpmStyle.body(
+                PpmStyle.card("Analysis Sets", "ion4-md-images", checkAllBox, checklistContent),
+                PpmStyle.card("Analysis Types", "ion4-md-analytics", polarityCheck, perpCheck),
+                PpmStyle.card("Perpendicularity Parameters", "ion4-md-options", perpGrid));
 
         // --- Buttons ---
         Button runButton = new Button("Run Batch Analysis");
@@ -236,9 +217,8 @@ public class PPMBatchAnalysisPanel extends VBox {
             if (onCancel != null) onCancel.run();
         });
 
-        HBox buttons = new HBox(10, runButton, cancelButton);
-        buttons.setPadding(new Insets(5, 0, 0, 0));
-        getChildren().add(buttons);
+        VBox.setVgrow(this, Priority.ALWAYS);
+        getChildren().addAll(PpmStyle.scroll(body), PpmStyle.actions(cancelButton, runButton));
     }
 
     // --- Accessors ---

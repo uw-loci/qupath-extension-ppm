@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import javafx.embed.swing.SwingFXUtils;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -17,9 +16,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -28,6 +26,8 @@ import javafx.stage.FileChooser;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.ppm.ui.PpmStyle;
+import qupath.ext.qpsc.ui.style.Card;
 import qupath.fx.dialogs.Dialogs;
 
 /**
@@ -50,19 +50,12 @@ public class PPMPerpendicularityPanel extends VBox {
 
     private final VBox contentBox;
     private final Label statusLabel;
-    private final Label titleLabel;
     private Path analysisOutputDir;
 
+    /** The results area (scrolling) above the action buttons; the window adds the band. */
     public PPMPerpendicularityPanel() {
-        setSpacing(8);
-        setPadding(new Insets(10));
-
-        titleLabel = new Label("Surface Perpendicularity Analysis");
-        titleLabel.setFont(Font.font("System", FontWeight.BOLD, 14));
-
-        statusLabel = new Label("Waiting for analysis...");
+        statusLabel = PpmStyle.withClass(new Label("Waiting for analysis..."), "q-label");
         statusLabel.setWrapText(true);
-        statusLabel.setFont(Font.font("System", 11));
 
         Button exportBtn = new Button("Export results as PNG...");
         exportBtn.setOnAction(e -> exportAsPng());
@@ -71,24 +64,15 @@ public class PPMPerpendicularityPanel extends VBox {
         Button hideOverlayBtn = new Button("Hide orientation overlay");
         hideOverlayBtn.setOnAction(
                 e -> PPMOrientationOverlayController.getInstance().clear());
-        Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        HBox headerRow = new HBox(8, titleLabel, headerSpacer, hideOverlayBtn, openFolderBtn, exportBtn);
-        headerRow.setAlignment(Pos.CENTER_LEFT);
-
         contentBox = new VBox(12);
-        contentBox.setPadding(new Insets(5));
-
-        ScrollPane scrollPane = new ScrollPane(contentBox);
-        scrollPane.setFitToWidth(true);
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
         // Paper reference
-        Label refLabel = new Label("PS-TACS: Qian et al., Am J Pathol 2025; DOI: 10.1016/j.ajpath.2025.04.017");
-        refLabel.setStyle("-fx-text-fill: #666666; -fx-font-size: 9px;");
+        Label refLabel = PpmStyle.withClass(
+                new Label("PS-TACS: Qian et al., Am J Pathol 2025; DOI: 10.1016/j.ajpath.2025.04.017"), "q-tiny");
         refLabel.setWrapText(true);
 
-        getChildren().addAll(headerRow, statusLabel, new Separator(), scrollPane, new Separator(), refLabel);
+        ScrollPane scrollPane = PpmStyle.scroll(PpmStyle.body(statusLabel, contentBox, refLabel));
+        getChildren().addAll(scrollPane, PpmStyle.wrappingActions(hideOverlayBtn, openFolderBtn, exportBtn));
     }
 
     /**
@@ -157,7 +141,7 @@ public class PPMPerpendicularityPanel extends VBox {
     }
 
     private static void addOverlayButton(
-            HBox headerLine, String label, Path pngPath, OverlayInfo overlay, int index, String slot) {
+            Pane headerLine, String label, Path pngPath, OverlayInfo overlay, int index, String slot) {
         if (pngPath == null) {
             return;
         }
@@ -214,21 +198,23 @@ public class PPMPerpendicularityPanel extends VBox {
             WritableImage maskImage,
             OverlayInfo overlay) {
 
-        VBox annotationBox = new VBox(6);
-        annotationBox.setPadding(new Insets(8));
-        annotationBox.setStyle("-fx-border-color: #cccccc; -fx-border-radius: 4;");
+        // Canvas text below takes the text color the stylesheet gives the status label.
+        statusLabel.applyCss();
+        Card card = Card.plain();
+        VBox annotationBox = card.getContent();
 
-        // Header with optional "Show ..." overlay buttons on the right.
-        Label header = new Label(String.format("Annotation %d/%d: %s", index, totalAnnotations, annotationName));
-        header.setFont(Font.font("System", FontWeight.BOLD, 12));
+        // Header, then the optional "Show ..." overlay buttons on their own row.
+        Label header = PpmStyle.withClass(
+                new Label(String.format("Annotation %d/%d: %s", index, totalAnnotations, annotationName)),
+                "q-card-title");
+        header.setWrapText(true);
+        annotationBox.getChildren().add(header);
         boolean anyOverlay = overlay != null
                 && (overlay.deviationPng != null
                         || overlay.alignmentPng != null
                         || overlay.windowOrientationPng != null);
         if (anyOverlay) {
-            Region headerInnerSpacer = new Region();
-            HBox.setHgrow(headerInnerSpacer, Priority.ALWAYS);
-            HBox headerLine = new HBox(8, header, headerInnerSpacer);
+            FlowPane headerLine = new FlowPane(8, 6);
             headerLine.setAlignment(Pos.CENTER_LEFT);
             addOverlayButton(headerLine, "Show orientation overlay", overlay.deviationPng, overlay, index, "deviation");
             addOverlayButton(headerLine, "Show alignment", overlay.alignmentPng, overlay, index, "alignment");
@@ -240,8 +226,6 @@ public class PPMPerpendicularityPanel extends VBox {
                     index,
                     "window_orientation");
             annotationBox.getChildren().add(headerLine);
-        } else {
-            annotationBox.getChildren().add(header);
         }
 
         // Metadata
@@ -250,11 +234,9 @@ public class PPMPerpendicularityPanel extends VBox {
         double contourLengthUm = getDouble(result, "contour_length_um", 0);
         int nContours = getInt(result, "n_contours", 0);
 
-        Label metaLabel = new Label(String.format(
+        Label metaLabel = PpmStyle.note(String.format(
                 "Contours: %d | Contour length: %.1f um | Dilation: %d px (%.1f um)",
                 nContours, contourLengthUm, dilationPx, dilationPx * pixelSizeUm));
-        metaLabel.setFont(Font.font("System", 10));
-        metaLabel.setStyle("-fx-text-fill: #666666;");
         annotationBox.getChildren().add(metaLabel);
 
         // Mask diagnostics (pixel filtering feedback)
@@ -301,14 +283,13 @@ public class PPMPerpendicularityPanel extends VBox {
             annotationBox.getChildren().add(createMaskImageSection(maskImage));
         }
 
-        contentBox.getChildren().add(annotationBox);
+        contentBox.getChildren().add(card);
     }
 
     private VBox createMaskDiagnostics(JsonObject diag) {
         VBox box = new VBox(2);
 
-        Label title = new Label("Pixel Filtering Pipeline");
-        title.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label title = PpmStyle.sectionLabel("Pixel Filtering Pipeline");
         box.getChildren().add(title);
 
         int total = getInt(diag, "total_pixels", 0);
@@ -345,7 +326,8 @@ public class PPMPerpendicularityPanel extends VBox {
         }
 
         Label statsLabel = new Label(sb.toString());
-        statsLabel.setFont(Font.font("Monospaced", 11));
+        PpmStyle.mono(statsLabel);
+        statsLabel.setWrapText(true);
         box.getChildren().add(statsLabel);
 
         // Warning if very few pixels survived the full pipeline
@@ -354,8 +336,7 @@ public class PPMPerpendicularityPanel extends VBox {
             Label warning = new Label("Warning: Very few pixels in analysis zone passed filtering. "
                     + "Consider adjusting thresholds or dilation distance.");
             warning.setWrapText(true);
-            warning.setStyle("-fx-text-fill: #CC6600; -fx-font-weight: bold; -fx-font-size: 10px;");
-            box.getChildren().add(warning);
+            box.getChildren().add(PpmStyle.inlineWarning(warning.getText()));
         }
 
         return box;
@@ -369,8 +350,7 @@ public class PPMPerpendicularityPanel extends VBox {
     private VBox createSimpleResults(JsonObject simple) {
         VBox box = new VBox(4);
 
-        Label title = new Label("Simple Perpendicularity");
-        title.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label title = PpmStyle.sectionLabel("Simple Perpendicularity");
         box.getChildren().add(title);
 
         // Stats
@@ -380,7 +360,8 @@ public class PPMPerpendicularityPanel extends VBox {
 
         Label statsLabel = new Label(String.format(
                 "Mean deviation: %.1f deg | Std: %.1f deg | Valid pixels: %,d", meanDev, stdDev, nPixels));
-        statsLabel.setFont(Font.font("Monospaced", 11));
+        PpmStyle.mono(statsLabel);
+        statsLabel.setWrapText(true);
         box.getChildren().add(statsLabel);
 
         // 3-way split bar
@@ -401,8 +382,7 @@ public class PPMPerpendicularityPanel extends VBox {
     private VBox createTACSResults(JsonObject pstacs) {
         VBox box = new VBox(4);
 
-        Label title = new Label("PS-TACS Scoring");
-        title.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label title = PpmStyle.sectionLabel("PS-TACS Scoring");
         box.getChildren().add(title);
 
         double pctTacs2 = getDouble(pstacs, "pct_tacs2", 0);
@@ -415,7 +395,8 @@ public class PPMPerpendicularityPanel extends VBox {
                 "TACS-2 (parallel): %.1f%% | TACS-3 (perpendicular): %.1f%%\n"
                         + "TACS-3 clusters: %d | Threshold: %.0f deg | Contour: %d px",
                 pctTacs2, pctTacs3, nClusters, threshold, contourLen));
-        statsLabel.setFont(Font.font("Monospaced", 11));
+        PpmStyle.mono(statsLabel);
+        statsLabel.setWrapText(true);
         box.getChildren().add(statsLabel);
 
         // TACS bar
@@ -439,7 +420,7 @@ public class PPMPerpendicularityPanel extends VBox {
         double x = 10;
 
         // Label
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statusLabel));
         gc.setFont(Font.font("System", 10));
         gc.fillText("Deviation from boundary (0=parallel, 90=perpendicular)", x, 12);
 
@@ -471,17 +452,17 @@ public class PPMPerpendicularityPanel extends VBox {
         double legendY = barY + BAR_HEIGHT + 12;
         gc.setFill(Color.rgb(0, 255, 65));
         gc.fillRect(x, legendY - 8, 8, 8);
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statusLabel));
         gc.fillText("0-30 (parallel)", x + 12, legendY);
 
         gc.setFill(Color.rgb(150, 150, 150));
         gc.fillRect(x + 110, legendY - 8, 8, 8);
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statusLabel));
         gc.fillText("30-60 (oblique)", x + 124, legendY);
 
         gc.setFill(Color.rgb(255, 100, 0));
         gc.fillRect(x + 230, legendY - 8, 8, 8);
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statusLabel));
         gc.fillText("60-90 (perpendicular)", x + 244, legendY);
 
         return canvas;
@@ -537,7 +518,7 @@ public class PPMPerpendicularityPanel extends VBox {
         }
 
         // X axis labels
-        gc.setFill(Color.BLACK);
+        gc.setFill(PpmStyle.textColor(statusLabel));
         gc.setFont(Font.font("System", 9));
         for (int i = 0; i < nBins; i++) {
             double labelX = originX + i * barWidth + barWidth / 2 - 4;
@@ -582,12 +563,10 @@ public class PPMPerpendicularityPanel extends VBox {
     private VBox createExtendedTACSResults(JsonObject extTacs) {
         VBox box = new VBox(4);
 
-        Label title = new Label("Extended TACS Classification");
-        title.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label title = PpmStyle.sectionLabel("Extended TACS Classification");
         box.getChildren().add(title);
 
-        Label ref = new Label("TACS-1: Provenzano et al., BMC Medicine 2006");
-        ref.setStyle("-fx-text-fill: #666666; -fx-font-size: 9px;");
+        Label ref = PpmStyle.withClass(new Label("TACS-1: Provenzano et al., BMC Medicine 2006"), "q-tiny");
         box.getChildren().add(ref);
 
         double pctUnclass = getDouble(extTacs, "pct_unclassified", 0);
@@ -606,7 +585,8 @@ public class PPMPerpendicularityPanel extends VBox {
                         + "TACS-3 (perpendicular):    %.1f%%  (%d clusters)\n"
                         + "Signal threshold: %.2f | Density threshold: %.2f",
                 pctUnclass, pctTacs1, nClusters1, pctTacs2, pctTacs3, nClusters3, minSignal, minDensity));
-        statsLabel.setFont(Font.font("Monospaced", 11));
+        PpmStyle.mono(statsLabel);
+        statsLabel.setWrapText(true);
         box.getChildren().add(statsLabel);
 
         Canvas tacsBar = new Canvas(HISTOGRAM_WIDTH, BAR_HEIGHT + 20);
@@ -653,13 +633,10 @@ public class PPMPerpendicularityPanel extends VBox {
     private VBox createMaskImageSection(WritableImage maskImage) {
         VBox box = new VBox(4);
 
-        Label title = new Label("Foreground Mask");
-        title.setFont(Font.font("System", FontWeight.BOLD, 11));
+        Label title = PpmStyle.sectionLabel("Foreground Mask");
         box.getChildren().add(title);
 
-        Label desc = new Label("White = pixels included in analysis, Black = excluded");
-        desc.setFont(Font.font("System", 9));
-        desc.setStyle("-fx-text-fill: #666666;");
+        Label desc = PpmStyle.note("White = pixels included in analysis, Black = excluded");
         box.getChildren().add(desc);
 
         ImageView imageView = new ImageView(maskImage);
