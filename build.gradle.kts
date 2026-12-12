@@ -45,9 +45,11 @@ dependencies {
     shadow(libs.snakeyaml)
     shadow(libs.gson)
     shadow(libs.bundles.groovy)
+    // Icons for the QPSC window kit (chips, cards, warnings); QuPath ships them at runtime
+    shadow(libs.bundles.ikonli)
 
     // Depend on QPSC for ModalityHandler, ModalityRegistry, socket client, config manager
-    shadow("io.github.uw-loci:qupath-extension-qpsc:0.11.0")
+    shadow("io.github.uw-loci:qupath-extension-qpsc:0.14.0")
 
     // Appose -- embedded Python environment for PPM analysis (ppm_library)
     implementation("org.apposed:appose:0.12.0")
@@ -60,6 +62,12 @@ dependencies {
     testImplementation("org.assertj:assertj-core:3.24.2")
     testImplementation(libs.bundles.logging)
     testImplementation(libs.qupath.fxtras)
+    testImplementation(libs.bundles.ikonli)
+    // Window render tests: the QPSC kit and a JavaFX toolkit
+    testImplementation("io.github.uw-loci:qupath-extension-qpsc:0.14.0")
+    testImplementation("org.openjfx:javafx-base:17.0.2")
+    testImplementation("org.openjfx:javafx-graphics:17.0.2")
+    testImplementation("org.openjfx:javafx-controls:17.0.2")
     testImplementation("org.mockito:mockito-core:5.14.2")
     testImplementation("org.mockito:mockito-junit-jupiter:5.14.2")
 }

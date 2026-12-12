@@ -12,6 +12,7 @@ import qupath.ext.ppm.analysis.PPMHueRangeWorkflow;
 import qupath.ext.ppm.analysis.PPMPerpendicularityWorkflow;
 import qupath.ext.ppm.analysis.PPMPolarityPlotWorkflow;
 import qupath.ext.ppm.service.ApposePPMService;
+import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.ppm.ui.PythonConsoleWindow;
 import qupath.ext.ppm.ui.SetupEnvironmentDialog;
 import qupath.lib.common.GeneralTools;
@@ -49,6 +50,9 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     // NoClassDefFoundError that ends up in QuPath's uncaught-exception handler
     // instead of in front of the user.
     private static final String QPSC_SENTINEL_CLASS = "qupath.ext.qpsc.utilities.ImageMetadataManager";
+    // Present only in QPSC builds that carry the shared window styling (the release after
+    // 0.14.0). Every PPM window is built with that kit, so an older QPSC cannot run them.
+    private static final String QPSC_STYLE_CLASS = "qupath.ext.qpsc.ui.style.QpscStyle";
     private static final String QPSC_CATALOG_URL = "https://github.com/uw-loci/qupath-catalog-qpsc";
     private static final String QPSC_RELEASES_URL = "https://github.com/uw-loci/qupath-extension-qpsc/releases";
 
@@ -92,6 +96,19 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
             Platform.runLater(SetupPPM::showMissingQPSCDialog);
             return;
         }
+        if (!isClassAvailable(QPSC_STYLE_CLASS)) {
+            String qpscVersion = installedQpscVersion();
+            logger.error(
+                    "QPSC {} is installed but lacks the window styling PPM Analysis needs (probed {}). "
+                            + "PPM Analysis menus will be replaced with an update-QPSC placeholder.",
+                    qpscVersion,
+                    QPSC_STYLE_CLASS);
+            installUpdateQpscMenu(qupath, qpscVersion);
+            Platform.runLater(() -> showOutdatedQPSCDialog(qpscVersion));
+            return;
+        }
+        // PPM's windows use QPSC's stylesheet, window kit and modality cue.
+        PpmStyle.registerFamily();
 
         // Add analysis menus under Extensions > PPM Analysis
         Menu extensionsMenu = qupath.getMenu("Extensions", true);
@@ -116,14 +133,54 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     }
 
     private static boolean isQPSCAvailable() {
+        return isClassAvailable(QPSC_SENTINEL_CLASS);
+    }
+
+    private static boolean isClassAvailable(String className) {
         try {
             // initialize=false so we don't run QPSC's static initializers as a side-effect
             // of the probe -- we just want to know whether the class is resolvable.
-            Class.forName(QPSC_SENTINEL_CLASS, false, SetupPPM.class.getClassLoader());
+            Class.forName(className, false, SetupPPM.class.getClassLoader());
             return true;
         } catch (ClassNotFoundException | NoClassDefFoundError e) {
             return false;
         }
+    }
+
+    /** The installed QPSC's version from its jar manifest, or "unknown". */
+    private static String installedQpscVersion() {
+        try {
+            Class<?> c = Class.forName(QPSC_SENTINEL_CLASS, false, SetupPPM.class.getClassLoader());
+            String v = GeneralTools.getPackageVersion(c);
+            return v == null || v.isBlank() ? "unknown" : v;
+        } catch (ClassNotFoundException | NoClassDefFoundError | RuntimeException e) {
+            return "unknown";
+        }
+    }
+
+    private static void installUpdateQpscMenu(QuPathGUI qupath, String qpscVersion) {
+        Menu extensionsMenu = qupath.getMenu("Extensions", true);
+        Menu ppmMenu = new Menu("PPM Analysis");
+        MenuItem updateItem = new MenuItem("Update QPSC extension (required)...");
+        updateItem.setOnAction(e -> showOutdatedQPSCDialog(qpscVersion));
+        ppmMenu.getItems().add(updateItem);
+        extensionsMenu.getItems().add(ppmMenu);
+    }
+
+    private static void showOutdatedQPSCDialog(String qpscVersion) {
+        String msg = "PPM Analysis needs a newer QPSC extension.\n\n"
+                + "The installed QPSC (version " + qpscVersion + ") does not include the window "
+                + "styling that this version of PPM Analysis is built on. It was added in the QPSC "
+                + "release after 0.14.0.\n\n"
+                + "To fix this:\n"
+                + "  1. Open Extensions > Manage extensions.\n"
+                + "  2. Update \"QuPath Scope (QPSC)\" from the QPSC catalog:\n"
+                + "       " + QPSC_CATALOG_URL + "\n"
+                + "  3. Restart QuPath.\n\n"
+                + "Or download the newest QPSC jar directly:\n"
+                + "  " + QPSC_RELEASES_URL + "\n"
+                + "and replace the old one in your QuPath extensions folder.";
+        qupath.fx.dialogs.Dialogs.showErrorMessage("PPM Analysis - QPSC Update Needed", msg);
     }
 
     private static void installMissingDependencyMenu(QuPathGUI qupath) {
@@ -195,7 +252,7 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
         msg.append("\nRebuild will delete and reinstall the environment (~500 MB download).\n");
         msg.append("This is needed when ppm_library has been updated.");
 
-        boolean rebuild = qupath.fx.dialogs.Dialogs.showConfirmDialog("PPM Analysis Environment", msg.toString());
+        boolean rebuild = PpmStyle.confirm(false, "PPM Analysis Environment", msg.toString());
         if (!rebuild) return;
 
         try {
