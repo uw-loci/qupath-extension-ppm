@@ -71,14 +71,13 @@ public class PythonConsoleWindow {
 
     /**
      * Gets the singleton instance, creating the window lazily.
-     * Must be called on the JavaFX Application Thread.
+     * Safe from any thread; the window is built on the FX thread when first shown.
      *
      * @return the console window instance
      */
     public static synchronized PythonConsoleWindow getInstance() {
         if (instance == null) {
             instance = new PythonConsoleWindow();
-            instance.createWindow();
         }
         return instance;
     }
@@ -150,7 +149,10 @@ public class PythonConsoleWindow {
 
     private void createWindow() {
         stage = new Stage();
-        stage.initOwner(QuPathGUI.getInstance().getStage());
+        QuPathGUI qupathGui = QuPathGUI.getInstance();
+        if (qupathGui != null && qupathGui.getStage() != null) {
+            stage.initOwner(qupathGui.getStage());
+        }
         stage.setTitle("PPM Analysis - Python Console");
         stage.setWidth(800);
         stage.setHeight(500);
@@ -202,10 +204,15 @@ public class PythonConsoleWindow {
      * Shows the console window, bringing it to front if already open.
      */
     public void show() {
-        if (stage != null) {
-            stage.show();
-            stage.toFront();
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(this::show);
+            return;
         }
+        if (stage == null) {
+            createWindow(); // built on first show, on the FX thread, whichever thread fetched the instance
+        }
+        stage.show();
+        stage.toFront();
     }
 
     /**
