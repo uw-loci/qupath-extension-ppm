@@ -1,9 +1,13 @@
 package qupath.ext.ppm;
 
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.layout.Region;
+import javafx.stage.Modality;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.ppm.analysis.PPMBackPropagationWorkflow;
@@ -180,7 +184,7 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
                 + "Or download the newest QPSC jar directly:\n"
                 + "  " + QPSC_RELEASES_URL + "\n"
                 + "and replace the old one in your QuPath extensions folder.";
-        qupath.fx.dialogs.Dialogs.showErrorMessage("PPM Analysis - QPSC Update Needed", msg);
+        showStartupError("PPM Analysis - QPSC Update Needed", msg);
     }
 
     private static void installMissingDependencyMenu(QuPathGUI qupath) {
@@ -209,7 +213,24 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
                 + "(On a workstation without a microscope, QPSC will warn about a missing "
                 + "configuration at startup -- that is expected; PPM analysis menus will "
                 + "still work.)";
-        qupath.fx.dialogs.Dialogs.showErrorMessage("PPM Analysis - Missing Dependency", msg);
+        showStartupError("PPM Analysis - Missing Dependency", msg);
+    }
+
+    /**
+     * An error shown while QuPath starts: owned by QuPath's window and non-modal, so it does not
+     * block the rest of startup. Uses only JavaFX, because QPSC may be missing.
+     */
+    private static void showStartupError(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        QuPathGUI gui = QuPathGUI.getInstance();
+        if (gui != null && gui.getStage() != null) {
+            alert.initOwner(gui.getStage());
+        }
+        alert.initModality(Modality.NONE);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        alert.show();
     }
 
     private static MenuItem createMenuItem(String text, Runnable action) {
