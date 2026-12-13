@@ -176,7 +176,7 @@ public class PPMAnalysisService {
             float valueThreshold)
             throws IOException {
 
-        BufferedImage img = server.readRegion(request);
+        BufferedImage img = PaddedRegionReader.readRegionPadded(server, request);
         int w = img.getWidth();
         int h = img.getHeight();
         int n = w * h;
@@ -271,7 +271,7 @@ public class PPMAnalysisService {
     public static BirefMaskResult computePPMPositiveMask(
             ImageServer<BufferedImage> server, RegionRequest request, double threshold) throws IOException {
 
-        BufferedImage img = server.readRegion(request);
+        BufferedImage img = PaddedRegionReader.readRegionPadded(server, request);
         int w = img.getWidth();
         int h = img.getHeight();
         int n = w * h;

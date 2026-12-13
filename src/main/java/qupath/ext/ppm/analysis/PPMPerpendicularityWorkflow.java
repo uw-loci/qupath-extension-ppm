@@ -1520,7 +1520,7 @@ public class PPMPerpendicularityWorkflow {
                     ImageServer<BufferedImage> birefServer = birefData.getServer();
                     RegionRequest birefRequest = RegionRequest.createInstance(
                             birefServer.getPath(), 1.0, expandedX, expandedY, expandedW, expandedH);
-                    BufferedImage birefRegion = birefServer.readRegion(birefRequest);
+                    BufferedImage birefRegion = PaddedRegionReader.readRegionPadded(birefServer, birefRequest);
                     birefNDArray = ApposeArrays.grayUint16HW(birefRegion);
                     birefServer.close();
                 } catch (Exception e) {
@@ -1657,7 +1657,7 @@ public class PPMPerpendicularityWorkflow {
                 PixelClassifierTools.createPixelClassificationServer(imageData, classifier)) {
 
             RegionRequest classRequest = RegionRequest.createInstance(classServer.getPath(), 1.0, x, y, w, h);
-            BufferedImage classImage = classServer.readRegion(classRequest);
+            BufferedImage classImage = PaddedRegionReader.readRegionPadded(classServer, classRequest);
 
             int maskW = classImage.getWidth();
             int maskH = classImage.getHeight();

@@ -419,7 +419,7 @@ public class PPMPolarityPlotWorkflow {
         NDArray roiNDArray = null;
 
         try {
-            BufferedImage sumRegion = sumServer.readRegion(request);
+            BufferedImage sumRegion = PaddedRegionReader.readRegionPadded(sumServer, request);
             sumNDArray = ApposeArrays.rgbUint8HWC(sumRegion);
 
             if (analysisSet != null && analysisSet.hasBirefImage()) {
@@ -429,7 +429,7 @@ public class PPMPolarityPlotWorkflow {
                             (ImageData<BufferedImage>) analysisSet.birefImage.readImageData();
                     ImageServer<BufferedImage> birefServer = birefData.getServer();
                     RegionRequest birefRequest = RegionRequest.createInstance(birefServer.getPath(), 1.0, x, y, w, h);
-                    BufferedImage birefRegion = birefServer.readRegion(birefRequest);
+                    BufferedImage birefRegion = PaddedRegionReader.readRegionPadded(birefServer, birefRequest);
                     birefNDArray = ApposeArrays.grayUint16HW(birefRegion);
                     birefServer.close();
                 } catch (Exception e) {

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Works on QuPath 0.7.1.** An annotation or object reaching past the image edge, or a
+  birefringence image smaller than its sum image, no longer makes Polarity Plot, Surface
+  Perpendicularity, Batch PPM Analysis or the mask preview drop the collagen mask (or fail), and
+  Create Detections no longer skips such an annotation. Results match QuPath 0.7.0, except that the
+  birefringence mask for an object past the left or top image edge now lines up with the object
+  (QuPath 0.7.0 shifted it by the overhang). The Hue Range Filter highlight no longer logs errors
+  after a different image is opened in its viewer; it pauses until the original image is shown
+  again.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed

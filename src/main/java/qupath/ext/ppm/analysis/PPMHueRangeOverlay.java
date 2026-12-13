@@ -172,6 +172,8 @@ public class PPMHueRangeOverlay extends AbstractOverlay {
             ImageData<BufferedImage> imageData,
             boolean isSelected) {
         if (!active || calibration == null || server == null || region == null) return;
+        // The highlight belongs to the image the tool was started on, not whatever the viewer shows now.
+        if (imageData == null || imageData.getServer() != server) return;
 
         long paramHash = computeParamHash();
         CachedResult cached = this.cache;

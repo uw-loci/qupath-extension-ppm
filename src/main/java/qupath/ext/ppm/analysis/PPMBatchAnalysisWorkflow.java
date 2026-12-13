@@ -659,7 +659,7 @@ public class PPMBatchAnalysisWorkflow {
         NDArray roiNDArray = null;
 
         try {
-            BufferedImage colorRegion = colorServer.readRegion(request);
+            BufferedImage colorRegion = PaddedRegionReader.readRegionPadded(colorServer, request);
             sumNDArray = ApposeArrays.rgbUint8HWC(colorRegion);
 
             birefNDArray = readBirefNDArray(analysisSet, x, y, w, h);
@@ -795,14 +795,14 @@ public class PPMBatchAnalysisWorkflow {
      * with {@code biref_mask_applied}.</p>
      */
     @SuppressWarnings("unchecked")
-    private static NDArray readBirefNDArray(PPMAnalysisSet analysisSet, int x, int y, int w, int h) {
+    static NDArray readBirefNDArray(PPMAnalysisSet analysisSet, int x, int y, int w, int h) {
         if (analysisSet == null || !analysisSet.hasBirefImage()) return null;
 
         try {
             ImageData<BufferedImage> birefData = (ImageData<BufferedImage>) analysisSet.birefImage.readImageData();
             ImageServer<BufferedImage> birefServer = birefData.getServer();
             RegionRequest birefRequest = RegionRequest.createInstance(birefServer.getPath(), 1.0, x, y, w, h);
-            BufferedImage birefRegion = birefServer.readRegion(birefRequest);
+            BufferedImage birefRegion = PaddedRegionReader.readRegionPadded(birefServer, birefRequest);
             birefServer.close();
             return ApposeArrays.grayUint16HW(birefRegion);
         } catch (Exception e) {

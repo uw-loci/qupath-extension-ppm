@@ -195,7 +195,7 @@ final class PPMMaskPreviewWindow {
                     int x = Math.max(0, Math.min(birefServer.getWidth() - w, sampledX[0]));
                     int y = Math.max(0, Math.min(birefServer.getHeight() - h, sampledY[0]));
                     RegionRequest req = RegionRequest.createInstance(birefServer.getPath(), 1.0, x, y, w, h);
-                    BufferedImage birefImg = birefServer.readRegion(req);
+                    BufferedImage birefImg = PaddedRegionReader.readRegionPadded(birefServer, req);
                     short[] shorts = new short[w * h];
                     if (birefImg.getRaster().getDataBuffer() instanceof DataBufferUShort dbus) {
                         short[] src = dbus.getData();

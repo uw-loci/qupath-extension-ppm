@@ -213,7 +213,7 @@ public class PPMDetectionCreator {
             throws Exception {
 
         RegionRequest request = RegionRequest.createInstance(server.getPath(), downsample, x, y, w, h);
-        BufferedImage img = server.readRegion(request);
+        BufferedImage img = PaddedRegionReader.readRegionPadded(server, request);
         int pw = img.getWidth();
         int ph = img.getHeight();
 
