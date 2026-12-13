@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The polarity plot draws its wedges on the right side.** The histogram wedges were drawn
+  mirrored below the baseline (a 40-50 deg bin appeared at about -45 deg) while the mean line,
+  the tick marks and the 0 / 90 / 180 labels were above it, as they should be. PPM measures fiber
+  angles counterclockwise from the image's +x axis with y up, and the wedges now follow that
+  convention, so a 40-50 deg bin sits up and to the right, beside the mean line. Only the
+  on-screen drawing was wrong: the histogram counts, circular mean, standard deviation and
+  alignment, the measurements written to objects and the batch results files were never computed
+  from the drawing and are unchanged.
 - **The Python worker runs in UTF-8 mode on every host.** It starts with `PYTHONUTF8=1` (unless
   QuPath was started with `PYTHONUTF8` set), so on Windows files it reads or writes without an
   explicit encoding, paths and its error output use UTF-8 like the Linux and macOS workers,

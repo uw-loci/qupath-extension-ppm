@@ -118,6 +118,11 @@ public class PolarHistogramPanel extends VBox {
         statsLabel.setText("Processing object " + current + " of " + total + "...");
     }
 
+    /** The plot canvas (for tests). */
+    Canvas canvas() {
+        return canvas;
+    }
+
     private void render() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double w = canvas.getWidth();
@@ -147,11 +152,11 @@ public class PolarHistogramPanel extends VBox {
             double wedgeRadius = radius * histogramCounts[i] / (double) maxCount;
             if (wedgeRadius < 1) continue;
 
-            // Convert fiber angle to canvas angle:
-            // Fiber 0 deg = right, 180 deg = left (semi-circle above baseline)
-            // JavaFX arc: 0 = right (3 o'clock), positive = counter-clockwise
-            double canvasStartDeg = -startAngleDeg;
-            double canvasExtentDeg = -binWidthDeg;
+            // Fiber angles are counterclockwise from image +x with y up (ppm_library), and
+            // GraphicsContext arcs are counterclockwise on screen from 3 o'clock, so the fiber
+            // angle is the arc angle: 0 right, 90 up, 180 left, above the baseline.
+            double canvasStartDeg = startAngleDeg;
+            double canvasExtentDeg = binWidthDeg;
 
             // Color by angle (HSV rainbow mapped to 0-180)
             double hue = (startAngleDeg + binWidthDeg / 2) / 180.0 * 360.0;
