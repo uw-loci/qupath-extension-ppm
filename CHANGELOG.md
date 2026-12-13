@@ -7,41 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Changed
 
-- **PPM windows use the QPSC look.** The analysis windows (Hue Range Filter, Polarity Plot and
-  its Run on Objects dialog, Surface Perpendicularity and its results, Batch PPM Analysis and its
-  progress window, the mask preview, the back-propagation confirmation) carry a PPM header band or
-  stripe with a PPM chip, group their settings in cards and keep their buttons in a bar at the
-  bottom; the environment setup and Python console windows carry the
-  neutral "No modality" cue. Colors follow QuPath's light and dark themes, including the text on
-  the plots. Long names wrap instead of being cut, and sample names with underscores show in full
-  in the batch list (an underscore used to be taken as a keyboard shortcut marker).
-- **Requires QPSC 0.15.0 or later**, the first release with the shared window styling (was
-  0.11.0). With an older QPSC, PPM shows "PPM Analysis - QPSC Update
-  Needed" at startup and its menu offers only **Update QPSC extension (required)...**.
-
+- **Requires QPSC 0.15.0 or later.** PPM Analysis now shares its window style with QPSC, which
+  first ships in QPSC 0.15.0. With an older QPSC, PPM Analysis shows "PPM Analysis - QPSC Update
+  Needed" when QuPath starts, and its menu offers only **Update QPSC extension (required)...**
+  until QPSC is updated.
+- **New window style.** The analysis windows (Hue Range Filter, Polarity Plot and its Run on
+  Objects dialog, Surface Perpendicularity and its results, Batch PPM Analysis and its progress
+  window, the mask preview, and the Back-Propagate Annotations confirmation) have a colored PPM
+  header with a "PPM" label, group their settings in framed sections, and keep their buttons in a
+  bar along the bottom. The environment setup, environment location and Python console windows
+  show "No modality" instead. Colors follow QuPath's light and dark themes, including the text on
+  the plots, which was black and hard to read on the dark theme. Long names wrap instead of being
+  cut off, and in the Batch PPM Analysis list, sample names with underscores show in full (an
+  underscore used to disappear).
 - **The Python environment location is offered before the first download.** The setup window
   shows the location with **Change...** and **Use default**, and an analysis started before the
   environment exists asks first (Polarity Plot, Surface Perpendicularity, Batch PPM Analysis);
-  Cancel builds nothing. With a chosen location, pixi's download cache goes in `pixi-cache`
-  beside the environments instead of the home folder.
+  Cancel downloads nothing. With a chosen location, the download cache goes in a `pixi-cache`
+  folder beside the environments instead of your home folder.
 
 ### Fixed
 
-- **The polarity plot draws its wedges on the right side.** The histogram wedges were drawn
-  mirrored below the baseline (a 40-50 deg bin appeared at about -45 deg) while the mean line,
-  the tick marks and the 0 / 90 / 180 labels were above it, as they should be. PPM measures fiber
-  angles counterclockwise from the image's +x axis with y up, and the wedges now follow that
-  convention, so a 40-50 deg bin sits up and to the right, beside the mean line. Only the
-  on-screen drawing was wrong: the histogram counts, circular mean, standard deviation and
-  alignment, the measurements written to objects and the batch results files were never computed
-  from the drawing and are unchanged.
-- **The Python worker runs in UTF-8 mode on every host.** It starts with `PYTHONUTF8=1` (unless
-  QuPath was started with `PYTHONUTF8` set), so on Windows files it reads or writes without an
-  explicit encoding, paths and its error output use UTF-8 like the Linux and macOS workers,
-  instead of the ANSI code page. Shared Appose plumbing; the same change is in QP-CAT, the DL
-  Pixel Classifier, cellAPpose and Fiber Analysis.
+- **The polarity plot draws its wedges on the same side as the mean line.** The histogram
+  wedges were drawn mirrored below the baseline (a 40-50 deg bin appeared at about -45 deg),
+  while the mean line and the 0 / 90 / 180 labels were correctly above it. Angles are measured
+  counterclockwise from the image's horizontal axis, and the wedges now follow that, so a
+  40-50 deg bin sits up and to the right, beside the mean line. Only the picture was wrong: the
+  histogram counts, circular mean, standard deviation and alignment, the measurements added to
+  objects, and the batch result files are unchanged.
+- **The Python analysis uses UTF-8 on every computer.** On Windows it no longer falls back to the
+  system code page for files, paths and error messages, which could garble names that contain
+  non-English characters.
 
 ## [0.2.5] - 2026-11-10
 

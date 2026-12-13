@@ -101,7 +101,7 @@ jobs:
             ## QuPath PPM Extension ${{ steps.get_version.outputs.version }}
 
             PPM (polarized light) image analysis for QuPath. Requires
-            qupath-extension-qpsc and QuPath 0.7.0 or later.
+            qupath-extension-qpsc 0.15.0 or later and QuPath 0.7.0 or later.
 
             See CHANGELOG.md in the repository for what changed.
 
