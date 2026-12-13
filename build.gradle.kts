@@ -110,6 +110,11 @@ configurations.configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    // Each test is logged as it starts and ends, so a CI log shows which test was running
+    // if the test JVM dies.
+    testLogging {
+        events("started", "passed", "skipped", "failed")
+    }
     doFirst {
         val cp = classpath.files
         val fxJars = cp.filter { it.name.startsWith("javafx-") }

@@ -77,6 +77,21 @@ jobs:
         if: runner.os == 'Windows'
         run: ./gradlew build
 
+      # Test reports, results and any JVM crash log (hs_err_pid*.log): always from
+      # Windows, where the test JVM crashed once (run 49096666343), and from any job
+      # that fails.
+      - name: Upload test reports
+        if: always() && (runner.os == 'Windows' || failure())
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ matrix.os }}-attempt${{ github.run_attempt }}
+          path: |
+            build/reports/tests/
+            build/test-results/
+            hs_err_pid*.log
+            build/**/hs_err_pid*.log
+          if-no-files-found: ignore
+
   # Runs the unit tests with a Turkish default locale, which has both a dotless i
   # (toLowerCase/toUpperCase without Locale.ROOT) and a decimal comma
   # (String.format without a locale), so a locale bug fails a test here.
@@ -131,3 +146,15 @@ jobs:
         env:
           DISPLAY: ':99'
           JAVA_TOOL_OPTIONS: -Duser.language=tr -Duser.country=TR
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-turkish-attempt${{ github.run_attempt }}
+          path: |
+            build/reports/tests/
+            build/test-results/
+            hs_err_pid*.log
+            build/**/hs_err_pid*.log
+          if-no-files-found: ignore
