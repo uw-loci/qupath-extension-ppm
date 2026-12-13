@@ -53,10 +53,10 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     // resolved none of the menu items would work and clicking them would throw a
     // NoClassDefFoundError that ends up in QuPath's uncaught-exception handler
     // instead of in front of the user.
-    private static final String QPSC_SENTINEL_CLASS = "qupath.ext.qpsc.utilities.ImageMetadataManager";
+    static final String QPSC_SENTINEL_CLASS = "qupath.ext.qpsc.utilities.ImageMetadataManager";
     // Present only in QPSC builds that carry the shared window styling (the release after
     // 0.14.0). Every PPM window is built with that kit, so an older QPSC cannot run them.
-    private static final String QPSC_STYLE_CLASS = "qupath.ext.qpsc.ui.style.QpscStyle";
+    static final String QPSC_STYLE_CLASS = "qupath.ext.qpsc.ui.style.QpscStyle";
     private static final String QPSC_CATALOG_URL = "https://github.com/uw-loci/qupath-catalog-qpsc";
     private static final String QPSC_RELEASES_URL = "https://github.com/uw-loci/qupath-extension-qpsc/releases";
 
@@ -91,7 +91,8 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
         // DocumentationHelper, AffineTransformManager, ForwardPropagationWorkflow). If QPSC
         // is not installed, the menu items would silently throw NoClassDefFoundError when
         // clicked. Detect the missing dependency up front and surface a clear message.
-        if (!isQPSCAvailable()) {
+        QpscStatus qpsc = probeQpsc(SetupPPM.class.getClassLoader());
+        if (qpsc == QpscStatus.MISSING) {
             logger.error(
                     "QPSC extension not found on classpath (probed {}). "
                             + "PPM Analysis menus will be replaced with an install-QPSC placeholder.",
@@ -100,7 +101,7 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
             Platform.runLater(SetupPPM::showMissingQPSCDialog);
             return;
         }
-        if (!isClassAvailable(QPSC_STYLE_CLASS)) {
+        if (qpsc == QpscStatus.NO_WINDOW_KIT) {
             String qpscVersion = installedQpscVersion();
             logger.error(
                     "QPSC {} is installed but lacks the window styling PPM Analysis needs (probed {}). "
@@ -136,15 +137,39 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
         logger.info("PPM Analysis menus registered under Extensions > PPM Analysis");
     }
 
-    private static boolean isQPSCAvailable() {
-        return isClassAvailable(QPSC_SENTINEL_CLASS);
+    /** What the startup probe found of QPSC. */
+    enum QpscStatus {
+        /** QPSC with the window kit: PPM installs its menus. */
+        OK,
+        /** No QPSC at all. */
+        MISSING,
+        /** A QPSC without the window kit (0.14.0 or older): PPM cannot build its windows. */
+        NO_WINDOW_KIT
     }
 
-    private static boolean isClassAvailable(String className) {
+    /**
+     * Checks that QPSC, and QPSC's window kit, can be loaded. This is the guard that keeps PPM
+     * from installing menus whose windows would fail with NoClassDefFoundError; it tests for the
+     * classes themselves, so it holds whatever version number QPSC carries.
+     *
+     * @param loader the class loader PPM's classes resolve QPSC through
+     * @return what was found
+     */
+    static QpscStatus probeQpsc(ClassLoader loader) {
+        if (!isClassAvailable(QPSC_SENTINEL_CLASS, loader)) {
+            return QpscStatus.MISSING;
+        }
+        if (!isClassAvailable(QPSC_STYLE_CLASS, loader)) {
+            return QpscStatus.NO_WINDOW_KIT;
+        }
+        return QpscStatus.OK;
+    }
+
+    private static boolean isClassAvailable(String className, ClassLoader loader) {
         try {
             // initialize=false so we don't run QPSC's static initializers as a side-effect
             // of the probe -- we just want to know whether the class is resolvable.
-            Class.forName(className, false, SetupPPM.class.getClassLoader());
+            Class.forName(className, false, loader);
             return true;
         } catch (ClassNotFoundException | NoClassDefFoundError e) {
             return false;
