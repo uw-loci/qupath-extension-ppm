@@ -2,23 +2,19 @@ package qupath.ext.ppm.analysis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static qupath.ext.ppm.analysis.FxSupport.fx;
+import static qupath.ext.qpsc.ui.style.FxSupport.fx;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import javafx.scene.Group;
-import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.ChoiceBox;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
@@ -26,11 +22,13 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import qupath.ext.ppm.ui.SetupEnvironmentDialog;
+import qupath.ext.qpsc.ui.style.FxSupport;
 import qupath.ext.qpsc.ui.style.ModalityBand;
 import qupath.ext.qpsc.ui.style.ModalityColors.Theme;
 import qupath.ext.qpsc.ui.style.ModalityStripe;
 import qupath.ext.qpsc.ui.style.PaletteForTests;
 import qupath.ext.qpsc.ui.style.QpscTheme;
+import qupath.ext.qpsc.ui.style.StyleAudit;
 import qupath.lib.objects.PathObjects;
 import qupath.lib.objects.classes.PathClass;
 import qupath.lib.objects.hierarchy.PathObjectHierarchy;
@@ -41,7 +39,8 @@ import qupath.lib.roi.ROIs;
  * Renders every PPM window that can be built without a running QuPath, in QuPath's light and
  * dark themes at the window's default width and at 80 % of it, with the longest real values, and
  * holds each to the redesign audit: nothing cut, short or overflowing; body text at least 4.5:1;
- * large text, icons and edges at least 3:1. PNGs go to build/ppm-style-renders.
+ * large text, icons and edges at least 3:1; no two texts overlapping. Uses QPSC's render audit
+ * (its test fixtures). PNGs go to build/qpsc-style-renders, or QPSC_STYLE_RENDERS when set.
  *
  * <p>Not covered here (they need a QuPathGUI): the mask preview and the back-propagation
  * confirmation; both are checked in a real QuPath.
@@ -198,12 +197,12 @@ class PpmWindowsRenderTest {
             List<String> offenders = new ArrayList<>();
             StyleAudit.scan(root, w).forEach(s -> offenders.add("default: " + s));
             List<StyleAudit.Finding> under = new ArrayList<>();
-            Set<String> disabledChoices = disabledChoiceBoxTexts(root);
             for (StyleAudit.Finding f : StyleAudit.measure(root, img)) {
-                if (f.under() && !isKnownChoiceBoxGap(f, disabledChoices)) {
+                if (f.under()) {
                     under.add(f);
                 }
             }
+            StyleAudit.overlaps(root).forEach(o -> offenders.add("default: " + o));
             double w8 = Math.floor(w * 0.8);
             // A window sized to its content (sizeToScene) is re-measured at the narrower width.
             double height8 = h > 0 ? height : Math.ceil(root.prefHeight(w8)) + 1;
@@ -211,34 +210,6 @@ class PpmWindowsRenderTest {
             StyleAudit.scan(root, w8).forEach(s -> offenders.add("80%: " + s));
             return new Result(offenders, under, png);
         });
-    }
-
-    /**
-     * Texts of disabled ChoiceBoxes. qpsc.css gives disabled ComboBoxes, fields and buttons the
-     * -q-disabled text color but has no rule for a ChoiceBox, which keeps Modena's 0.4 opacity
-     * (2.4:1 on the light card). Proposed as a kit change; until then these findings are skipped
-     * here and nowhere else.
-     */
-    static Set<String> disabledChoiceBoxTexts(Region root) {
-        Set<String> texts = new HashSet<>();
-        for (Node n : root.lookupAll(".choice-box")) {
-            if (n instanceof ChoiceBox<?> cb && cb.isDisabled() && cb.getValue() != null) {
-                texts.add(cb.getValue().toString());
-            }
-        }
-        return texts;
-    }
-
-    static boolean isKnownChoiceBoxGap(StyleAudit.Finding f, Set<String> disabledChoices) {
-        if (!"DISABLED".equals(f.kind())) {
-            return false;
-        }
-        for (String t : disabledChoices) {
-            if (f.detail().startsWith("'" + t + "'")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** name, builder, default width, default height (0 = preferred). */

@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   neutral "No modality" cue. Colors follow QuPath's light and dark themes, including the text on
   the plots. Long names wrap instead of being cut, and sample names with underscores show in full
   in the batch list (an underscore used to be taken as a keyboard shortcut marker).
-- **Requires the QPSC release after 0.14.0** (built against the QPSC 0.14.0 development line that
-  carries the shared window styling). With an older QPSC, PPM shows "PPM Analysis - QPSC Update
+- **Requires QPSC 0.15.0 or later**, the first release with the shared window styling (was
+  0.11.0). With an older QPSC, PPM shows "PPM Analysis - QPSC Update
   Needed" at startup and its menu offers only **Update QPSC extension (required)...**.
 
 - **The Python environment location is offered before the first download.** The setup window

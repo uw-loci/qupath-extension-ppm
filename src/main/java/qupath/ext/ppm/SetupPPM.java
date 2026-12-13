@@ -54,8 +54,8 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     // NoClassDefFoundError that ends up in QuPath's uncaught-exception handler
     // instead of in front of the user.
     static final String QPSC_SENTINEL_CLASS = "qupath.ext.qpsc.utilities.ImageMetadataManager";
-    // Present only in QPSC builds that carry the shared window styling (the release after
-    // 0.14.0). Every PPM window is built with that kit, so an older QPSC cannot run them.
+    // Present only in QPSC 0.15.0 and later, which carry the shared window styling. Every PPM
+    // window is built with that kit, so an older QPSC cannot run them.
     static final String QPSC_STYLE_CLASS = "qupath.ext.qpsc.ui.style.QpscStyle";
     private static final String QPSC_CATALOG_URL = "https://github.com/uw-loci/qupath-catalog-qpsc";
     private static final String QPSC_RELEASES_URL = "https://github.com/uw-loci/qupath-extension-qpsc/releases";
@@ -199,8 +199,8 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     private static void showOutdatedQPSCDialog(String qpscVersion) {
         String msg = "PPM Analysis needs a newer QPSC extension.\n\n"
                 + "The installed QPSC (version " + qpscVersion + ") does not include the window "
-                + "styling that this version of PPM Analysis is built on. It was added in the QPSC "
-                + "release after 0.14.0.\n\n"
+                + "styling that this version of PPM Analysis is built on. PPM Analysis needs QPSC "
+                + "0.15.0 or later.\n\n"
                 + "To fix this:\n"
                 + "  1. Open Extensions > Manage extensions.\n"
                 + "  2. Update \"QuPath Scope (QPSC)\" from the QPSC catalog:\n"

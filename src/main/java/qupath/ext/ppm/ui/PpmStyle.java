@@ -41,11 +41,13 @@ public final class PpmStyle {
     private PpmStyle() {}
 
     /**
-     * Gives every window PPM code shows QPSC's stylesheet and modality cue. Call once from
-     * {@code installExtension}, after checking that the installed QPSC has the kit.
+     * Gives every window PPM code shows QPSC's stylesheet and modality cue, and the environment
+     * location dialogs (shown by the shared ApposeEnvLocation copy) the neutral cue. Call once
+     * from {@code installExtension}, after checking that the installed QPSC has the kit.
      */
     public static void registerFamily() {
         QpscStyle.registerFamilyPackage("qupath.ext.ppm.");
+        QpscStyle.markWindowsShownBy("qupath.ext.ppm.service.ApposeEnvLocation", null);
     }
 
     /**
@@ -119,18 +121,13 @@ public final class PpmStyle {
     }
 
     /**
-     * Marks a dialog as a PPM window; the styler then gives it the PPM stripe. The dialog's
-     * window exists from construction, so this works before it is shown.
+     * Marks a dialog as a PPM window; the styler then gives it the PPM stripe. Call before it is
+     * shown.
      *
      * @param dialog the dialog
      */
     public static void markPpm(Dialog<?> dialog) {
-        if (dialog.getDialogPane().getScene() != null
-                && dialog.getDialogPane().getScene().getWindow() != null) {
-            QpscStyle.markModality(dialog.getDialogPane().getScene().getWindow(), MODALITY);
-        } else {
-            QpscStyle.mark(dialog);
-        }
+        QpscStyle.markModality(dialog, MODALITY);
     }
 
     /**

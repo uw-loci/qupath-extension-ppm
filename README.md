@@ -109,7 +109,7 @@ Once calibrated, the analysis workflows are available:
 ## Requirements
 
 - **QuPath** 0.7.0 or later (Java 25+)
-- **[qupath-extension-qpsc](https://github.com/uw-loci/qupath-extension-qpsc)**, the release after 0.14.0 or later (provides ImageMetadataManager, DocumentationHelper, shared utilities, and the window styling every PPM window is built with). With an older QPSC, PPM Analysis shows a "QPSC Update Needed" message at startup and its menu offers only **Update QPSC extension (required)...** until QPSC is updated.
+- **[qupath-extension-qpsc](https://github.com/uw-loci/qupath-extension-qpsc)** 0.15.0 or later (provides ImageMetadataManager, DocumentationHelper, shared utilities, and the window styling every PPM window is built with). With an older QPSC, PPM Analysis shows a "QPSC Update Needed" message at startup and its menu offers only **Update QPSC extension (required)...** until QPSC is updated.
 - **[ppm_library](https://github.com/uw-loci/ppm_library)** (Python, called via subprocess for calibration and analysis computations)
 
 ---

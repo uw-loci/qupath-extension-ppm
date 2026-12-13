@@ -2,7 +2,7 @@ package qupath.ext.ppm.analysis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static qupath.ext.ppm.analysis.FxSupport.fx;
+import static qupath.ext.qpsc.ui.style.FxSupport.fx;
 
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
@@ -11,6 +11,7 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import qupath.ext.qpsc.ui.style.FxSupport;
 import qupath.ext.qpsc.ui.style.ModalityColors.Theme;
 
 /**

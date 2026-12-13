@@ -49,7 +49,7 @@ dependencies {
     shadow(libs.bundles.ikonli)
 
     // Depend on QPSC for ModalityHandler, ModalityRegistry, socket client, config manager
-    shadow("io.github.uw-loci:qupath-extension-qpsc:0.14.0")
+    shadow("io.github.uw-loci:qupath-extension-qpsc:0.15.0")
 
     // Appose -- embedded Python environment for PPM analysis (ppm_library)
     implementation("org.apposed:appose:0.12.0")
@@ -63,8 +63,9 @@ dependencies {
     testImplementation(libs.bundles.logging)
     testImplementation(libs.qupath.fxtras)
     testImplementation(libs.bundles.ikonli)
-    // Window render tests: the QPSC kit and a JavaFX toolkit
-    testImplementation("io.github.uw-loci:qupath-extension-qpsc:0.14.0")
+    // Window render tests: the QPSC kit, its render audit (test fixtures) and a JavaFX toolkit
+    testImplementation("io.github.uw-loci:qupath-extension-qpsc:0.15.0")
+    testImplementation(testFixtures("io.github.uw-loci:qupath-extension-qpsc:0.15.0"))
     testImplementation("org.openjfx:javafx-base:17.0.2")
     testImplementation("org.openjfx:javafx-graphics:17.0.2")
     testImplementation("org.openjfx:javafx-controls:17.0.2")
