@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   earlier with no microscope connected, or with a different objective mounted, may be off by up
   to half a field; run the propagation again. The command also no longer tries to connect to
   the microscope server when the sub-image records its field of view.
+- **An image with no pixel size is refused instead of treated as 1 um per pixel.** Create
+  Detections in the Hue Range Filter stops with a message (it used to apply the minimum-area
+  filter and write "Area um^2" in pixel units). Batch PPM Analysis skips surface perpendicularity
+  for such an image, counts it as an error and names it in the summary; polarity, which does not
+  use the pixel size, still runs.
 
 ## [0.3.0] - 2026-12-13
 

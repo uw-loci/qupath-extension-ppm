@@ -233,10 +233,13 @@ public class PPMHueRangeWorkflow {
         }
 
         // Get pixel size from server metadata
-        double pixelSizeUm = server.getPixelCalibration().getAveragedPixelSizeMicrons();
+        double pixelSizeUm = PPMPixelSize.micronsOrNaN(server.getPixelCalibration());
         if (Double.isNaN(pixelSizeUm) || pixelSizeUm <= 0) {
-            pixelSizeUm = 1.0;
-            logger.warn("No pixel calibration available, using 1.0 um/px");
+            String message = PPMPixelSize.missingMessage(server.getMetadata().getName());
+            logger.error("PPM detections not created: {}", message);
+            Dialogs.showErrorMessage(
+                    "PPM Detections - Error", DocumentationHelper.withDocLink(message, "ppmHueRangeFilter"));
+            return;
         }
 
         // Snapshot parameters from FX thread

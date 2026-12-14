@@ -419,6 +419,7 @@ public class PPMBatchAnalysisWorkflow {
             int totalSets = selectedSets.size();
             int processedAnnotations = 0;
             int errors = 0;
+            List<String> uncalibrated = new ArrayList<>();
 
             try {
                 // Ensure Appose PPM environment is initialized before batch
@@ -470,7 +471,7 @@ public class PPMBatchAnalysisWorkflow {
                     ImageServer<BufferedImage> colorServer = imageData.getServer();
 
                     PixelCalibration pixelCal = colorServer.getPixelCalibration();
-                    double pixelSizeUm = pixelCal.hasPixelSizeMicrons() ? pixelCal.getAveragedPixelSizeMicrons() : 1.0;
+                    double pixelSizeUm = PPMPixelSize.micronsOrNaN(pixelCal);
 
                     PPMAnalysisSet analysisSet = PPMImageSetDiscovery.findPPMAnalysisSet(colorEntry, project);
 
@@ -530,7 +531,14 @@ public class PPMBatchAnalysisWorkflow {
                     }
 
                     // Pass 2: Perpendicularity on boundary-class annotations only
-                    if (runPerpendicularity && boundaryClass != null) {
+                    boolean hasPixelSize = pixelSizeUm > 0;
+                    if (runPerpendicularity && boundaryClass != null && !hasPixelSize) {
+                        logger.error(
+                                "Surface perpendicularity skipped: {}", PPMPixelSize.missingMessage(item.imageName));
+                        uncalibrated.add(item.imageName);
+                        errors++;
+                    }
+                    if (runPerpendicularity && boundaryClass != null && hasPixelSize) {
                         List<PathObject> boundaryAnnotations = annotations.stream()
                                 .filter(a -> a.getPathClass() != null
                                         && a.getPathClass().toString().equals(boundaryClass))
@@ -614,6 +622,13 @@ public class PPMBatchAnalysisWorkflow {
                                     + "Measurements also stored on annotations\n"
                                     + "(visible in QuPath measurement table).",
                             finalProcessed, rows, finalErrors, csvPath.toString());
+
+                    if (!uncalibrated.isEmpty()) {
+                        msg += "\n\nSurface perpendicularity was skipped for " + uncalibrated.size()
+                                + " image(s) with no pixel size (um per pixel): "
+                                + String.join(", ", uncalibrated)
+                                + ". Set the pixel width and height in the Image tab, then run again.";
+                    }
 
                     if (cancelled.get()) {
                         msg = "Analysis cancelled.\n\n" + msg;

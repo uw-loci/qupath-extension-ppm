@@ -54,7 +54,7 @@ public class PPMDetectionCreator {
      * @param parentROI If non-null, restrict detections to this ROI
      * @param minAreaUm2 Minimum detection area in um^2 (filter small noise)
      * @param hierarchy QuPath hierarchy to add detections to
-     * @param pixelSizeUm Pixel size in microns (for area calculation)
+     * @param pixelSizeUm Pixel size in microns (for area calculation); must be positive
      * @return Number of detections created
      */
     public static int create(
@@ -69,6 +69,11 @@ public class PPMDetectionCreator {
             double minAreaUm2,
             PathObjectHierarchy hierarchy,
             double pixelSizeUm) {
+
+        if (!(pixelSizeUm > 0) || Double.isInfinite(pixelSizeUm)) {
+            throw new IllegalArgumentException(
+                    "Detections need the image's pixel size in microns, but it is " + pixelSizeUm);
+        }
 
         // Determine processing bounds (from parent ROI or full image)
         int x0, y0, totalW, totalH;
@@ -164,7 +169,7 @@ public class PPMDetectionCreator {
 
         // Minimum area in pixel units at full resolution
         double pixelArea = pixelSizeUm * pixelSizeUm;
-        double minAreaPx2 = pixelArea > 0 ? minAreaUm2 / pixelArea : 0;
+        double minAreaPx2 = minAreaUm2 / pixelArea;
 
         List<PathObject> detections = new ArrayList<>();
         for (int i = 0; i < union.getNumGeometries(); i++) {
