@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for such an image, counts it as an error and names it in the summary; polarity, which does not
   use the pixel size, still runs.
 
+### Changed
+
+- Requires ppm_library 1.6.0, which refuses 16-bit and other non-8-bit images with an error
+  instead of wrapping their values to 8 bits.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed

@@ -79,7 +79,7 @@ public class ApposePPMService {
      * online session picks up a newer GitHub main automatically; this constant
      * is the floor the result is then checked against.</p>
      */
-    private static final String REQUIRED_PPM_VERSION = "1.3.5";
+    private static final String REQUIRED_PPM_VERSION = "1.6.0";
 
     private static ApposePPMService instance;
 
