@@ -13,6 +13,7 @@ Runs PPM analysis across all (or selected) annotations in the current QuPath pro
 1. **Completed [Sunburst Calibration](ppm-reference-slide.md)** -- The hue-to-angle calibration (.npz) must exist. All PPM analysis depends on this calibration.
 2. **QuPath project open** -- With PPM birefringence/sum images (acquired with low-angle polarizer settings, no pixel saturation)
 3. **Annotations drawn** -- Regions of interest must be annotated with **PathClasses assigned**. For perpendicularity analysis, boundary annotations (e.g., tumor-stroma interface) are required.
+4. **Pixel size set** -- Perpendicularity is measured in microns, so each image needs a pixel size (um per pixel) in the Image tab. An image without one is skipped for perpendicularity, counted as an error, and named in the summary; polarity does not use the pixel size and still runs.
 
 ## How It Works
 
