@@ -66,6 +66,8 @@ dependencies {
     // Window render tests: the QPSC kit, its render audit (test fixtures) and a JavaFX toolkit
     testImplementation("io.github.uw-loci:qupath-extension-qpsc:0.15.0")
     testImplementation(testFixtures("io.github.uw-loci:qupath-extension-qpsc:0.15.0"))
+    // QPSC classes reached from tests reference QuPath's Bio-Formats extension, which QuPath supplies at runtime
+    testRuntimeOnly("io.github.qupath:qupath-extension-bioformats:0.7.0")
     testImplementation("org.openjfx:javafx-base:17.0.2")
     testImplementation("org.openjfx:javafx-graphics:17.0.2")
     testImplementation("org.openjfx:javafx-controls:17.0.2")

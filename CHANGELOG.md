@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (QuPath 0.7.0 shifted it by the overhang). The Hue Range Filter highlight no longer logs errors
   after a different image is opened in its viewer; it pauses until the original image is shown
   again.
+- **Back-Propagate Annotations places annotations the same way with or without a microscope.**
+  The shift by half a field of view was taken from the connected microscope's current objective,
+  and was zero with no microscope connected, so the same project gave different positions at the
+  microscope and on an analysis computer. It now comes from the sub-image's own recorded field of
+  view (or its modality, objective and detector in the microscope configuration). For a 20x
+  sub-image with a 681.6 um wide field the difference is 340.8 um. Annotations propagated
+  earlier with no microscope connected, or with a different objective mounted, may be off by up
+  to half a field; run the propagation again. The command also no longer tries to connect to
+  the microscope server when the sub-image records its field of view.
 
 ## [0.3.0] - 2026-12-13
 

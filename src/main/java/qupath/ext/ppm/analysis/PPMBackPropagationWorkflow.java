@@ -306,6 +306,19 @@ public class PPMBackPropagationWorkflow {
     // Execution (uses QPSC propagation utilities)
     // ========================================================================
 
+    /**
+     * Builds the sub-image-pixel-to-stage-microns transform for one sub-image.
+     *
+     * @param subPixelSize sub-image pixel size in um/pixel
+     * @param xyOffset the sub-image's recorded XY offset [x, y] in stage microns
+     * @param subEntry the sub-image's project entry, whose metadata gives its field of view
+     * @return transform from sub-image pixels to stage microns, shifted by half the field of view
+     */
+    static AffineTransform subToStage(
+            double subPixelSize, double[] xyOffset, ProjectImageEntry<BufferedImage> subEntry) {
+        return ForwardPropagationWorkflow.buildSubToStageTransform(subPixelSize, xyOffset, subEntry);
+    }
+
     @SuppressWarnings("unchecked")
     static int executePropagation(
             Project<BufferedImage> project,
@@ -402,9 +415,7 @@ public class PPMBackPropagationWorkflow {
                     String annotationName = subEntry.getMetadata().get(ImageMetadataManager.ANNOTATION_NAME);
                     if (annotationName == null) annotationName = "unknown";
 
-                    // Use QPSC's buildSubToStageTransform (includes half-FOV correction)
-                    AffineTransform subToStage =
-                            ForwardPropagationWorkflow.buildSubToStageTransform(subPixelSize, xyOffset);
+                    AffineTransform subToStage = subToStage(subPixelSize, xyOffset, subEntry);
 
                     // Combined: sub pixel -> target pixel
                     AffineTransform subToTarget = new AffineTransform(stageToTarget);
