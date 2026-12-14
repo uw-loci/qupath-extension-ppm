@@ -12,6 +12,7 @@ Applies a real-time overlay to the current PPM image that highlights all pixels 
 
 1. **Completed [Sunburst Calibration](ppm-reference-slide.md)** -- The hue-to-angle calibration (.npz) must exist. This maps HSV hue values to fiber orientation angles.
 2. **PPM birefringence or sum image open** -- Open a post-processed PPM image in QuPath (not a raw angle image). The image should have been acquired with low-angle (crossed/near-crossed) polarizer settings and without pixel saturation, as overexposed pixels have corrupted hue values.
+3. **Pixel size set** -- Create Detections applies the minimum area in um^2, so the image needs a pixel size (um per pixel) in the Image tab. An image without one shows an error and no detections are created. The overlay does not use the pixel size and works without it.
 
 ## How It Works
 
