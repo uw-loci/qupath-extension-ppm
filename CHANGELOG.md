@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   filter and write "Area um^2" in pixel units). Batch PPM Analysis skips surface perpendicularity
   for such an image, counts it as an error and names it in the summary; polarity, which does not
   use the pixel size, still runs.
+- **A task that dies part-way is no longer run a second time when its script reports no
+  progress.** The retry on a replacement worker used to apply to any thread death before the first
+  progress report, so a script that never reported progress could run twice and repeat its work.
+  Once Python has started the task, a thread death is reported as a failure, as it already was for
+  a script that did report progress.
 
 ### Changed
 
