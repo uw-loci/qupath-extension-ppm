@@ -292,9 +292,13 @@ public class PPMBackPropagationWorkflow {
             for (ProjectImageEntry<BufferedImage> subImage : group.subImages) {
                 try {
                     ImageData<BufferedImage> imgData = subImage.readImageData();
-                    for (PathObject ann : imgData.getHierarchy().getAnnotationObjects()) {
-                        PathClass pc = ann.getPathClass();
-                        if (pc != null) classes.add(pc.toString());
+                    try {
+                        for (PathObject ann : imgData.getHierarchy().getAnnotationObjects()) {
+                            PathClass pc = ann.getPathClass();
+                            if (pc != null) classes.add(pc.toString());
+                        }
+                    } finally {
+                        PropagationMapping.close(imgData);
                     }
                 } catch (Exception e) {
                     logger.debug("Could not read annotations from {}: {}", subImage.getImageName(), e.getMessage());
@@ -346,115 +350,19 @@ public class PPMBackPropagationWorkflow {
                 logger.error("Cannot load target '{}': {}", targetEntry.getImageName(), e.getMessage());
                 continue;
             }
-            int targetWidth = targetData.getServer().getWidth();
-            int targetHeight = targetData.getServer().getHeight();
-
-            // Size of the unrotated base. Without a base entry it is the working image's size
-            // with the quarter turn undone.
-            boolean quarterTurn = rotation == 90 || rotation == 270;
-            PropagationMapping.ImageFacts baseFacts;
             try {
-                if (group.originalBase != null) {
-                    baseFacts = PropagationMapping.ImageFacts.read(group.originalBase);
-                } else {
-                    PropagationMapping.ImageFacts working = PropagationMapping.ImageFacts.read(group.flippedParent);
-                    baseFacts = quarterTurn
-                            ? new PropagationMapping.ImageFacts(
-                                    working.height(), working.width(), working.pixelSizeUm())
-                            : working;
-                }
-            } catch (Exception e) {
-                logger.error("Cannot read the base image size for collection {}: {}", group.collection, e.getMessage());
-                continue;
-            }
-            List<ProjectImageEntry<BufferedImage>> baseVariants = new ArrayList<>(group.workingImages);
-            if (group.originalBase != null) baseVariants.add(group.originalBase);
-            PropagationMapping.Context mappingContext =
-                    new PropagationMapping.Context(project, group.sampleName, baseFacts, baseVariants);
-
-            // Base pixels -> target pixels
-            AffineTransform baseToTarget = toBase
-                    ? new AffineTransform()
-                    : PropagationMapping.baseToWorking(
-                            rotation, parity[0], parity[1], baseFacts.width(), baseFacts.height());
-
-            // Process each sub-image through QPSC's sub-image to base mapping
-            List<PathObject> propagated = new ArrayList<>();
-
-            for (ProjectImageEntry<BufferedImage> subEntry : group.subImages) {
-                try {
-                    ImageData<BufferedImage> subData = subEntry.readImageData();
-                    String annotationName = subEntry.getMetadata().get(ImageMetadataManager.ANNOTATION_NAME);
-                    if (annotationName == null) annotationName = "unknown";
-
-                    // Filter annotations by class
-                    List<PathObject> sourceAnnotations = subData.getHierarchy().getAnnotationObjects().stream()
-                            .filter(ann -> {
-                                PathClass pc = ann.getPathClass();
-                                return pc != null && selectedClasses.contains(pc.toString());
-                            })
-                            .collect(Collectors.toList());
-
-                    if (sourceAnnotations.isEmpty()) continue;
-
-                    // Combined: sub pixel -> base pixel -> target pixel
-                    PropagationMapping mapping = PropagationMapping.resolve(mappingContext, subEntry);
-                    AffineTransform subToTarget = new AffineTransform(baseToTarget);
-                    subToTarget.concatenate(mapping.subToBase());
-
-                    // Use QPSC's transformAndClip
-                    List<PathObject> transformed = ForwardPropagationWorkflow.transformAndClip(
-                            sourceAnnotations, subToTarget, targetWidth, targetHeight);
-
-                    // Apply PPM-specific post-processing
-                    final String fAnnotationName = annotationName;
-                    for (PathObject obj : transformed) {
-                        // Prefix name with annotation region
-                        String origName = obj.getName();
-                        if (origName != null && !origName.isEmpty()) {
-                            obj.setName(fAnnotationName + ": " + origName);
-                        } else {
-                            double cx = obj.getROI().getCentroidX();
-                            double cy = obj.getROI().getCentroidY();
-                            obj.setName(String.format(Locale.ROOT, "%s: (%.0f, %.0f)", fAnnotationName, cx, cy));
-                        }
-                        if (lockAnnotations) {
-                            obj.setLocked(true);
-                        }
-                    }
-
-                    propagated.addAll(transformed);
-
-                    if (!transformed.isEmpty()) {
-                        logger.info(
-                                "  {} -> {}: {} annotations (classes: {}) via {} ({})",
-                                subEntry.getImageName(),
-                                targetEntry.getImageName(),
-                                transformed.size(),
-                                selectedClasses,
-                                mapping.source().label(),
-                                mapping.detail());
-                    }
-
-                } catch (Exception e) {
-                    logger.warn("Error processing '{}': {}", subEntry.getImageName(), e.getMessage());
-                }
-            }
-
-            // Save to target
-            if (!propagated.isEmpty()) {
-                targetData.getHierarchy().addObjects(propagated);
-                try {
-                    targetEntry.saveImageData(targetData);
-                    totalPropagated += propagated.size();
-                    logger.info(
-                            "Saved {} annotations to '{}' for collection {}",
-                            propagated.size(),
-                            targetEntry.getImageName(),
-                            group.collection);
-                } catch (Exception e) {
-                    logger.error("Failed to save '{}': {}", targetEntry.getImageName(), e.getMessage());
-                }
+                totalPropagated += propagateGroup(
+                        project,
+                        group,
+                        targetEntry,
+                        targetData,
+                        toBase,
+                        rotation,
+                        parity,
+                        selectedClasses,
+                        lockAnnotations);
+            } finally {
+                PropagationMapping.close(targetData);
             }
         }
 
@@ -464,6 +372,141 @@ public class PPMBackPropagationWorkflow {
             logger.warn("Could not save the project after back-propagation: {}", e.getMessage());
         }
         return totalPropagated;
+    }
+
+    /**
+     * Copies one collection's sub-image annotations onto its target image and saves it.
+     *
+     * @param targetData the target image, already read; the caller closes it
+     * @param toBase true when the target is the unrotated base, false for the working image
+     * @param rotation quarter rotation of the collection's working image, in degrees
+     * @param parity mirror of the collection's working image, [x, y]
+     * @return the number of annotations saved on the target
+     */
+    private static int propagateGroup(
+            Project<BufferedImage> project,
+            CollectionGroup group,
+            ProjectImageEntry<BufferedImage> targetEntry,
+            ImageData<BufferedImage> targetData,
+            boolean toBase,
+            int rotation,
+            boolean[] parity,
+            Set<String> selectedClasses,
+            boolean lockAnnotations) {
+        int written = 0;
+        int targetWidth = targetData.getServer().getWidth();
+        int targetHeight = targetData.getServer().getHeight();
+
+        // Size of the unrotated base. Without a base entry it is the working image's size
+        // with the quarter turn undone.
+        boolean quarterTurn = rotation == 90 || rotation == 270;
+        PropagationMapping.ImageFacts baseFacts;
+        try {
+            if (group.originalBase != null) {
+                baseFacts = PropagationMapping.ImageFacts.read(group.originalBase);
+            } else {
+                PropagationMapping.ImageFacts working = PropagationMapping.ImageFacts.read(group.flippedParent);
+                baseFacts = quarterTurn
+                        ? new PropagationMapping.ImageFacts(working.height(), working.width(), working.pixelSizeUm())
+                        : working;
+            }
+        } catch (Exception e) {
+            logger.error("Cannot read the base image size for collection {}: {}", group.collection, e.getMessage());
+            return 0;
+        }
+        List<ProjectImageEntry<BufferedImage>> baseVariants = new ArrayList<>(group.workingImages);
+        if (group.originalBase != null) baseVariants.add(group.originalBase);
+        PropagationMapping.Context mappingContext =
+                new PropagationMapping.Context(project, group.sampleName, baseFacts, baseVariants);
+
+        // Base pixels -> target pixels
+        AffineTransform baseToTarget = toBase
+                ? new AffineTransform()
+                : PropagationMapping.baseToWorking(
+                        rotation, parity[0], parity[1], baseFacts.width(), baseFacts.height());
+
+        // Process each sub-image through QPSC's sub-image to base mapping
+        List<PathObject> propagated = new ArrayList<>();
+
+        for (ProjectImageEntry<BufferedImage> subEntry : group.subImages) {
+            ImageData<BufferedImage> subData = null;
+            try {
+                subData = subEntry.readImageData();
+                String annotationName = subEntry.getMetadata().get(ImageMetadataManager.ANNOTATION_NAME);
+                if (annotationName == null) annotationName = "unknown";
+
+                // Filter annotations by class
+                List<PathObject> sourceAnnotations = subData.getHierarchy().getAnnotationObjects().stream()
+                        .filter(ann -> {
+                            PathClass pc = ann.getPathClass();
+                            return pc != null && selectedClasses.contains(pc.toString());
+                        })
+                        .collect(Collectors.toList());
+
+                if (sourceAnnotations.isEmpty()) continue;
+
+                // Combined: sub pixel -> base pixel -> target pixel
+                PropagationMapping mapping = PropagationMapping.resolve(mappingContext, subEntry);
+                AffineTransform subToTarget = new AffineTransform(baseToTarget);
+                subToTarget.concatenate(mapping.subToBase());
+
+                // Use QPSC's transformAndClip
+                List<PathObject> transformed = ForwardPropagationWorkflow.transformAndClip(
+                        sourceAnnotations, subToTarget, targetWidth, targetHeight);
+
+                // Apply PPM-specific post-processing
+                final String fAnnotationName = annotationName;
+                for (PathObject obj : transformed) {
+                    // Prefix name with annotation region
+                    String origName = obj.getName();
+                    if (origName != null && !origName.isEmpty()) {
+                        obj.setName(fAnnotationName + ": " + origName);
+                    } else {
+                        double cx = obj.getROI().getCentroidX();
+                        double cy = obj.getROI().getCentroidY();
+                        obj.setName(String.format(Locale.ROOT, "%s: (%.0f, %.0f)", fAnnotationName, cx, cy));
+                    }
+                    if (lockAnnotations) {
+                        obj.setLocked(true);
+                    }
+                }
+
+                propagated.addAll(transformed);
+
+                if (!transformed.isEmpty()) {
+                    logger.info(
+                            "  {} -> {}: {} annotations (classes: {}) via {} ({})",
+                            subEntry.getImageName(),
+                            targetEntry.getImageName(),
+                            transformed.size(),
+                            selectedClasses,
+                            mapping.source().label(),
+                            mapping.detail());
+                }
+
+            } catch (Exception e) {
+                logger.warn("Error processing '{}': {}", subEntry.getImageName(), e.getMessage());
+            } finally {
+                PropagationMapping.close(subData);
+            }
+        }
+
+        // Save to target
+        if (!propagated.isEmpty()) {
+            targetData.getHierarchy().addObjects(propagated);
+            try {
+                targetEntry.saveImageData(targetData);
+                written = propagated.size();
+                logger.info(
+                        "Saved {} annotations to '{}' for collection {}",
+                        propagated.size(),
+                        targetEntry.getImageName(),
+                        group.collection);
+            } catch (Exception e) {
+                logger.error("Failed to save '{}': {}", targetEntry.getImageName(), e.getMessage());
+            }
+        }
+        return written;
     }
 
     // ========================================================================

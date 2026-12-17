@@ -6,10 +6,15 @@ import static org.assertj.core.api.Assertions.within;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import qupath.ext.qpsc.project.QPProjectFunctions;
@@ -60,6 +65,25 @@ class PPMBackPropagationRotatedParentTest {
     private ProjectImageEntry<BufferedImage> working;
     private ProjectImageEntry<BufferedImage> sub;
     private BufferedImage subImage;
+
+    /** An image file left open stays locked on Windows, where the project could not be deleted. */
+    @AfterEach
+    void noImageFileIsLeftOpen() throws IOException {
+        Path fds = Path.of("/proc/self/fd");
+        if (!Files.isDirectory(fds)) return;
+        List<String> open = new ArrayList<>();
+        try (Stream<Path> links = Files.list(fds)) {
+            for (Path link : (Iterable<Path>) links::iterator) {
+                try {
+                    Path target = Files.readSymbolicLink(link);
+                    if (target.startsWith(tmp) && target.toString().endsWith(".png")) open.add(target.toString());
+                } catch (IOException gone) {
+                    // the descriptor closed while listing
+                }
+            }
+        }
+        assertThat(open).as("image files still open after the test").isEmpty();
+    }
 
     private static int colorAt(int x, int y) {
         return ((x & 0xFF) << 16) | ((y & 0xFF) << 8) | (((x >> 8) << 4) | (y >> 8));
@@ -177,6 +201,7 @@ class PPMBackPropagationRotatedParentTest {
         List<PPMBackPropagationWorkflow.CollectionGroup> groups =
                 PPMBackPropagationWorkflow.discoverCollections(project);
         assertThat(groups).hasSize(1);
+        assertThat(PPMBackPropagationWorkflow.collectAnnotationClasses(groups)).containsExactly("Fiber");
         return PPMBackPropagationWorkflow.executePropagation(project, groups, toOriginal, Set.of("Fiber"), true, true);
     }
 

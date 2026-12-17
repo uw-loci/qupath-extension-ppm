@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   alignment. Annotations propagated earlier from a rotated parent are in the wrong place; delete
   them and run the propagation again. A sub-image whose field of view cannot be determined is now
   skipped with a log message instead of being placed with no half-field shift.
+- **Back-Propagate Annotations closes the images it reads.** Every sub-image and target image
+  it opened stayed open until QuPath closed, which on Windows keeps the image files locked (they
+  could not be moved, renamed or deleted while QuPath was running).
 - **Back-Propagate Annotations places annotations the same way with or without a microscope.**
   The shift by half a field of view was taken from the connected microscope's current objective,
   and was zero with no microscope connected, so the same project gave different positions at the
