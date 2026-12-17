@@ -17,7 +17,7 @@ Transfers annotations from sub-images (acquired via QPSC's Existing Image workfl
 ## Prerequisites
 
 1. **Multi-sample project** -- A QPSC project with sub-images acquired via the Existing Image workflow
-2. **Alignment data** -- Sub-images must have alignment transforms and XY offset metadata (set automatically during acquisition)
+2. **Placement data** -- Sub-images need the source rectangle recorded on them, or tile outlines on the parent image, or alignment transforms and XY offset metadata (all set automatically during acquisition; see How It Works)
 3. **Classified annotations** -- Annotations on sub-images must have a classification (PathClass) assigned
 
 ## How It Works
