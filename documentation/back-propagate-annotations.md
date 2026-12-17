@@ -85,6 +85,7 @@ If any collection is missing the original base image, a note appears on the Orig
 - Annotations without a classification (PathClass) are **not propagated** -- classify them first
 - The transform depends on correct placement data -- if the source rectangle, tile outlines or alignment used for a sub-image was poor, propagated annotations may be offset
 - The shift by half a field of view comes from the sub-image's recorded field of view (or its modality, objective and detector in the microscope configuration), so the same project gives the same positions with or without a microscope connected. Annotations propagated before this change, with no microscope connected or with a different objective mounted, may be off by up to half a field of view; run the propagation again
+- Annotations propagated earlier from a rotated working image (for example "(rotated 270)") were placed in the wrong position on the base image. Delete them and run the propagation again
 - Propagated annotations are **copies** -- editing or deleting them does not affect the originals on sub-images
 - The workflow processes all sub-images in a collection automatically
 
