@@ -25,9 +25,23 @@ Transfers annotations from sub-images (acquired via QPSC's Existing Image workfl
 The coordinate transform chain for each annotation:
 
 ```
-sub-image pixels  -->  stage microns  -->  flipped parent pixels  -->  original base pixels
-     (pixel size + XY offset)    (inverse alignment)         (flip transform)
+sub-image pixels  -->  working image pixels  -->  original base pixels
+        (where the sub-image sits)      (undo mirror, then rotation)
 ```
+
+The working image is the parent the sub-image was acquired from: the base itself, or a
+rotated and/or mirrored copy of it (for example "(rotated 270) (Camera View)" on the
+four-slide holder). Its rotation and mirror are read from the project and undone in one step.
+
+Where the sub-image sits on the working image is taken from the first of these that exists,
+the same order the QPSC Propagation Manager uses:
+
+1. the source rectangle recorded on the sub-image;
+2. the acquisition's tile outlines on the working image;
+3. the slide alignment plus the sub-image's recorded stage position (pixel size, XY offset,
+   half a field of view).
+
+The first two do not depend on the stage, so they stay right after a slide is realigned.
 
 1. **Discovery** -- Finds image collections with both sub-images and parent images
 2. **Class collection** -- Discovers all annotation classes across sub-images
@@ -41,8 +55,8 @@ sub-image pixels  -->  stage microns  -->  flipped parent pixels  -->  original 
 
 | Option | Description |
 |--------|-------------|
-| **Original base image** (default) | Propagate to the original (non-flipped) macro image. Applies both the alignment inverse and flip correction |
-| **Flipped XY parent** | Propagate to the flipped version of the parent image. Only applies the alignment inverse |
+| **Original base image** (default) | Propagate to the original (unrotated, non-flipped) image |
+| **Flipped XY parent** | Propagate to the rotated and/or flipped working image the sub-images were acquired from |
 
 If any collection is missing the original base image, a note appears on the Original option.
 
@@ -81,7 +95,8 @@ If any collection is missing the original base image, a note appears on the Orig
 | No collections found | Missing metadata | Ensure sub-images were acquired via QPSC's Existing Image workflow |
 | No classified annotations | Annotations not classified | Assign PathClass to annotations on sub-images |
 | Annotations offset on target | Poor alignment | Re-run Microscope Alignment workflow in QPSC |
-| "No alignment transform" warning | Missing sample alignment | Ensure alignment was completed for this sample |
+| Log: "no stamped rectangle, no tile detections on the parent image and no slide alignment" | Nothing records where the sub-image sits | Ensure alignment was completed for this sample, or keep the acquisition's tile outlines on the parent image |
+| Log: "Cannot determine the field of view" | The sub-image records no field of view and its objective and detector are not in the active microscope configuration | Open the project with the acquiring microscope's configuration |
 
 ## Related Workflows
 

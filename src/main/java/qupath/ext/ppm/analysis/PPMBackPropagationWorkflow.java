@@ -1,7 +1,6 @@
 package qupath.ext.ppm.analysis;
 
 import java.awt.geom.AffineTransform;
-import java.awt.geom.NoninvertibleTransformException;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,7 +25,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.ppm.ui.PpmStyle;
 import qupath.ext.qpsc.controller.ForwardPropagationWorkflow;
-import qupath.ext.qpsc.utilities.AffineTransformManager;
+import qupath.ext.qpsc.controller.PropagationMapping;
 import qupath.ext.qpsc.utilities.DocumentationHelper;
 import qupath.ext.qpsc.utilities.ImageMetadataManager;
 import qupath.fx.dialogs.Dialogs;
@@ -40,8 +39,8 @@ import qupath.lib.projects.ProjectImageEntry;
 /**
  * PPM-specific annotation propagation using QPSC's propagation infrastructure.
  *
- * <p>Uses {@link ForwardPropagationWorkflow} for coordinate transforms (including
- * half-FOV correction, flip handling) while adding PPM-specific features:
+ * <p>Uses {@link PropagationMapping} for the sub-image to base mapping (rotation and
+ * mirror of the working image, half-FOV correction) while adding PPM-specific features:
  * <ul>
  *   <li>Collection-based grouping (image_collection metadata)</li>
  *   <li>Annotation naming with region prefix</li>
@@ -65,6 +64,9 @@ public class PPMBackPropagationWorkflow {
         String sampleName;
         ProjectImageEntry<BufferedImage> flippedParent;
         ProjectImageEntry<BufferedImage> originalBase;
+        /** Every rotated or mirrored working image in the collection. */
+        List<ProjectImageEntry<BufferedImage>> workingImages = new ArrayList<>();
+
         List<ProjectImageEntry<BufferedImage>> subImages = new ArrayList<>();
     }
 
@@ -246,8 +248,9 @@ public class PPMBackPropagationWorkflow {
             });
 
             boolean[] entryParity = ImageMetadataManager.bakedParity(entry);
-            if (entryParity[0] || entryParity[1]) {
+            if (entryParity[0] || entryParity[1] || ImageMetadataManager.getRotationDeg(entry) != 0) {
                 group.flippedParent = entry;
+                group.workingImages.add(entry);
                 group.sampleName = ImageMetadataManager.getSampleName(entry);
                 String origId = ImageMetadataManager.getOriginalImageId(entry);
                 if (origId != null) {
@@ -306,19 +309,6 @@ public class PPMBackPropagationWorkflow {
     // Execution (uses QPSC propagation utilities)
     // ========================================================================
 
-    /**
-     * Builds the sub-image-pixel-to-stage-microns transform for one sub-image.
-     *
-     * @param subPixelSize sub-image pixel size in um/pixel
-     * @param xyOffset the sub-image's recorded XY offset [x, y] in stage microns
-     * @param subEntry the sub-image's project entry, whose metadata gives its field of view
-     * @return transform from sub-image pixels to stage microns, shifted by half the field of view
-     */
-    static AffineTransform subToStage(
-            double subPixelSize, double[] xyOffset, ProjectImageEntry<BufferedImage> subEntry) {
-        return ForwardPropagationWorkflow.buildSubToStageTransform(subPixelSize, xyOffset, subEntry);
-    }
-
     @SuppressWarnings("unchecked")
     static int executePropagation(
             Project<BufferedImage> project,
@@ -332,43 +322,21 @@ public class PPMBackPropagationWorkflow {
 
         for (CollectionGroup group : collections) {
             // Determine target entry
-            ProjectImageEntry<BufferedImage> targetEntry;
-            boolean applyFlip;
-
-            if (toOriginal && group.originalBase != null) {
-                targetEntry = group.originalBase;
-                applyFlip = true;
-            } else {
-                if (toOriginal && group.originalBase == null) {
-                    logger.warn("No original base for collection {}. Using flipped parent.", group.collection);
-                }
-                targetEntry = group.flippedParent;
-                applyFlip = false;
+            boolean toBase = toOriginal && group.originalBase != null;
+            if (toOriginal && group.originalBase == null) {
+                logger.warn("No original base for collection {}. Using flipped parent.", group.collection);
             }
+            ProjectImageEntry<BufferedImage> targetEntry = toBase ? group.originalBase : group.flippedParent;
+            int rotation = ImageMetadataManager.getRotationDeg(group.flippedParent);
+            boolean[] parity = ImageMetadataManager.bakedParity(group.flippedParent);
 
             logger.info(
-                    "Collection {}: target='{}', applyFlip={}",
+                    "Collection {}: target='{}', working image rotation={} mirror=({}, {})",
                     group.collection,
                     targetEntry.getImageName(),
-                    applyFlip);
-
-            // Load alignment transform
-            AffineTransform alignment =
-                    AffineTransformManager.loadSlideAlignment((Project<BufferedImage>) project, group.sampleName);
-            if (alignment == null) {
-                logger.warn(
-                        "No alignment for sample '{}'. Skipping collection {}.", group.sampleName, group.collection);
-                continue;
-            }
-
-            // Invert: stage microns -> flipped parent pixels
-            AffineTransform stageToFlippedParent;
-            try {
-                stageToFlippedParent = alignment.createInverse();
-            } catch (NoninvertibleTransformException e) {
-                logger.error("Cannot invert alignment for '{}'. Skipping.", group.sampleName);
-                continue;
-            }
+                    rotation,
+                    parity[0],
+                    parity[1]);
 
             // Load target image data
             ImageData<BufferedImage> targetData;
@@ -378,48 +346,46 @@ public class PPMBackPropagationWorkflow {
                 logger.error("Cannot load target '{}': {}", targetEntry.getImageName(), e.getMessage());
                 continue;
             }
-
-            // Build stage -> target transform (with optional flip to original)
-            AffineTransform stageToTarget;
-            if (applyFlip) {
-                boolean[] parity = ImageMetadataManager.bakedParity(group.flippedParent);
-                boolean flipX = parity[0];
-                boolean flipY = parity[1];
-                int w = targetData.getServer().getWidth();
-                int h = targetData.getServer().getHeight();
-                // Use QPSC's createFlip utility
-                AffineTransform flipTransform = ForwardPropagationWorkflow.createFlip(flipX, flipY, w, h);
-                stageToTarget = new AffineTransform(flipTransform);
-                stageToTarget.concatenate(stageToFlippedParent);
-            } else {
-                stageToTarget = stageToFlippedParent;
-            }
-
             int targetWidth = targetData.getServer().getWidth();
             int targetHeight = targetData.getServer().getHeight();
 
-            // Process each sub-image using QPSC transform utilities
+            // Size of the unrotated base. Without a base entry it is the working image's size
+            // with the quarter turn undone.
+            boolean quarterTurn = rotation == 90 || rotation == 270;
+            PropagationMapping.ImageFacts baseFacts;
+            try {
+                if (group.originalBase != null) {
+                    baseFacts = PropagationMapping.ImageFacts.read(group.originalBase);
+                } else {
+                    PropagationMapping.ImageFacts working = PropagationMapping.ImageFacts.read(group.flippedParent);
+                    baseFacts = quarterTurn
+                            ? new PropagationMapping.ImageFacts(
+                                    working.height(), working.width(), working.pixelSizeUm())
+                            : working;
+                }
+            } catch (Exception e) {
+                logger.error("Cannot read the base image size for collection {}: {}", group.collection, e.getMessage());
+                continue;
+            }
+            List<ProjectImageEntry<BufferedImage>> baseVariants = new ArrayList<>(group.workingImages);
+            if (group.originalBase != null) baseVariants.add(group.originalBase);
+            PropagationMapping.Context mappingContext =
+                    new PropagationMapping.Context(project, group.sampleName, baseFacts, baseVariants);
+
+            // Base pixels -> target pixels
+            AffineTransform baseToTarget = toBase
+                    ? new AffineTransform()
+                    : PropagationMapping.baseToWorking(
+                            rotation, parity[0], parity[1], baseFacts.width(), baseFacts.height());
+
+            // Process each sub-image through QPSC's sub-image to base mapping
             List<PathObject> propagated = new ArrayList<>();
 
             for (ProjectImageEntry<BufferedImage> subEntry : group.subImages) {
                 try {
                     ImageData<BufferedImage> subData = subEntry.readImageData();
-                    double subPixelSize =
-                            subData.getServer().getPixelCalibration().getPixelWidthMicrons();
-                    if (Double.isNaN(subPixelSize) || subPixelSize <= 0) {
-                        logger.warn("Invalid pixel size for '{}'. Skipping.", subEntry.getImageName());
-                        continue;
-                    }
-
-                    double[] xyOffset = ImageMetadataManager.getXYOffset(subEntry);
                     String annotationName = subEntry.getMetadata().get(ImageMetadataManager.ANNOTATION_NAME);
                     if (annotationName == null) annotationName = "unknown";
-
-                    AffineTransform subToStage = subToStage(subPixelSize, xyOffset, subEntry);
-
-                    // Combined: sub pixel -> target pixel
-                    AffineTransform subToTarget = new AffineTransform(stageToTarget);
-                    subToTarget.concatenate(subToStage);
 
                     // Filter annotations by class
                     List<PathObject> sourceAnnotations = subData.getHierarchy().getAnnotationObjects().stream()
@@ -430,6 +396,11 @@ public class PPMBackPropagationWorkflow {
                             .collect(Collectors.toList());
 
                     if (sourceAnnotations.isEmpty()) continue;
+
+                    // Combined: sub pixel -> base pixel -> target pixel
+                    PropagationMapping mapping = PropagationMapping.resolve(mappingContext, subEntry);
+                    AffineTransform subToTarget = new AffineTransform(baseToTarget);
+                    subToTarget.concatenate(mapping.subToBase());
 
                     // Use QPSC's transformAndClip
                     List<PathObject> transformed = ForwardPropagationWorkflow.transformAndClip(
@@ -456,11 +427,13 @@ public class PPMBackPropagationWorkflow {
 
                     if (!transformed.isEmpty()) {
                         logger.info(
-                                "  {} -> {}: {} annotations (classes: {})",
+                                "  {} -> {}: {} annotations (classes: {}) via {} ({})",
                                 subEntry.getImageName(),
                                 targetEntry.getImageName(),
                                 transformed.size(),
-                                selectedClasses);
+                                selectedClasses,
+                                mapping.source().label(),
+                                mapping.detail());
                     }
 
                 } catch (Exception e) {
@@ -485,6 +458,11 @@ public class PPMBackPropagationWorkflow {
             }
         }
 
+        try {
+            project.syncChanges();
+        } catch (Exception e) {
+            logger.warn("Could not save the project after back-propagation: {}", e.getMessage());
+        }
         return totalPropagated;
     }
 

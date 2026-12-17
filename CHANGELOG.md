@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (QuPath 0.7.0 shifted it by the overhang). The Hue Range Filter highlight no longer logs errors
   after a different image is opened in its viewer; it pauses until the original image is shown
   again.
+- **Back-Propagate Annotations works on rotated working images.** Sub-images acquired from a
+  rotated parent, such as "(rotated 270) (Camera View)" on the four-slide holder, had their
+  annotations put in the wrong place on the original base image, because only the mirror was
+  undone and the rotation was ignored. A parent that was rotated but not mirrored was not found
+  at all. The command now uses the same sub-image to base mapping as the QPSC Propagation
+  Manager: the recorded source rectangle, then the tile outlines on the parent, then the slide
+  alignment. Annotations propagated earlier from a rotated parent are in the wrong place; delete
+  them and run the propagation again. A sub-image whose field of view cannot be determined is now
+  skipped with a log message instead of being placed with no half-field shift.
 - **Back-Propagate Annotations places annotations the same way with or without a microscope.**
   The shift by half a field of view was taken from the connected microscope's current objective,
   and was zero with no microscope connected, so the same project gave different positions at the
