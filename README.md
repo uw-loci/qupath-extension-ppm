@@ -65,7 +65,7 @@ Analysis menus appear under **Extensions > PPM Analysis** and run on any worksta
 | **PPM Polarity Plot** | See whether fibers in an annotation are aligned in one direction or randomly oriented, with a rose/polar diagram and summary alignment statistics (circular statistics: mean angle, dispersion, resultant length) | [docs](documentation/ppm-polarity-plot.md) |
 | **Surface Perpendicularity (PS-TACS)** | Score how fibers run relative to a tissue boundary you draw -- parallel along the edge vs. pointing into it -- useful for tumor-stroma TACS-style analysis and basement-membrane work (perpendicularity score along annotation contours) | [docs](documentation/surface-perpendicularity.md) |
 | **Batch PPM Analysis** | Run the same fiber-orientation analysis across every annotation in a project in one pass and export a CSV ready for stats software (project-wide circular statistics export) | [docs](documentation/batch-ppm-analysis.md) |
-| **Back-Propagate Annotations** | Draw regions on a high-resolution sub-image (e.g. an ROI scan) and push those annotations back onto the parent whole-slide image automatically (alignment-transform + XY-offset propagation) | [docs](documentation/back-propagate-annotations.md) |
+| **Back-Propagate Annotations** | Draw regions on a high-resolution sub-image (e.g. an ROI scan) and push those annotations back onto the parent whole-slide image automatically (placement from the recorded source rectangle, the tile outlines, or the slide alignment; works with rotated parents) | [docs](documentation/back-propagate-annotations.md) |
 
 ### Acquisition Integration (provided by QPSC)
 
