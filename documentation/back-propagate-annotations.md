@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Transfers annotations from sub-images (acquired via QPSC's Existing Image workflow) back to the parent/base image, transforming coordinates through the alignment chain. This allows analysis performed on high-resolution sub-acquisitions to be visualized and compared in the context of the original overview image.
+Transfers annotations from sub-images (acquired via QPSC's Existing Image workflow) back to the parent/base image, transforming coordinates from each sub-image onto the base image. This allows analysis performed on high-resolution sub-acquisitions to be visualized and compared in the context of the original overview image.
 
 ## When to Use
 
@@ -83,7 +83,7 @@ If any collection is missing the original base image, a note appears on the Orig
 ## Important Notes
 
 - Annotations without a classification (PathClass) are **not propagated** -- classify them first
-- The transform depends on correct alignment metadata -- if the alignment was poor, propagated annotations may be offset
+- The transform depends on correct placement data -- if the source rectangle, tile outlines or alignment used for a sub-image was poor, propagated annotations may be offset
 - The shift by half a field of view comes from the sub-image's recorded field of view (or its modality, objective and detector in the microscope configuration), so the same project gives the same positions with or without a microscope connected. Annotations propagated before this change, with no microscope connected or with a different objective mounted, may be off by up to half a field of view; run the propagation again
 - Propagated annotations are **copies** -- editing or deleting them does not affect the originals on sub-images
 - The workflow processes all sub-images in a collection automatically
