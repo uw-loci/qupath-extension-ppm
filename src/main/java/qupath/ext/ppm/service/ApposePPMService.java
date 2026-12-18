@@ -395,7 +395,7 @@ public class ApposePPMService {
             logger.info("[PPM Python] {}", msg);
             qupath.ext.ppm.ui.PythonConsoleWindow.appendMessage(msg);
         });
-        fresh.init("import numpy\n" + loadScript("init_ppm.py"));
+        fresh.init(ApposeHostWatcher.withHostWatcher("import numpy\n" + loadScript("init_ppm.py"), "PPM"));
         return fresh;
     }
 

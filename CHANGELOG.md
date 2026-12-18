@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Python worker watches QuPath itself, so it can exit when QuPath is force-killed.** The worker watched
+  its parent process, which is the pixi launcher and not QuPath, checked every 3 seconds and could
+  leave without a word. It now watches the QuPath process itself (with a check against a reused
+  process ID), checks every second, and writes `PPM WORKER EXIT: host process N is gone` as its
+  last line. Not yet checked on Windows with a force-killed QuPath.
 - **Works on QuPath 0.7.1.** An annotation or object reaching past the image edge, or a
   birefringence image smaller than its sum image, no longer makes Polarity Plot, Surface
   Perpendicularity, Batch PPM Analysis or the mask preview drop the collagen mask (or fail), and
