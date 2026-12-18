@@ -160,10 +160,12 @@ The output JAR is at `build/libs/qupath-extension-ppm-0.2.0-all.jar`.
 
 | Package | Description |
 |---------|-------------|
-| `qupath.ext.ppm` | Extension entry point (`SetupPPM`) and analysis preferences (`PPMPreferences`) |
+| `qupath.ext.ppm` | Extension entry point (`PPMExtension`) and analysis preferences (`PPMPreferences`) |
 | `qupath.ext.ppm.analysis` | Analysis workflows, overlay rendering, batch processing, result export, PPM image set discovery |
 | `qupath.ext.ppm.service` | `ApposePPMService` -- Python/Appose integration for ppm_library |
 | `qupath.ext.ppm.ui` | `SetupEnvironmentDialog`, `PythonConsoleWindow` -- analysis utility UI |
+
+Names that must not change (preference keys, measurement names, result files, the classes of QPSC this extension uses) are listed in [`documentation/developer/GLOSSARY.md`](documentation/developer/GLOSSARY.md).
 
 > **Note:** Hardware packages (`handler/`, `workflow/`) were moved to QPSC's `modality/ppm/` package in v0.4.2 (2026-04-16). PPM hardware preferences (angles, exposures, overrides, calibration path) are in QPSC's `PPMPreferences`. This extension's `PPMPreferences` holds only analysis thresholds (birefringence, histogram bins, saturation, TACS).
 
