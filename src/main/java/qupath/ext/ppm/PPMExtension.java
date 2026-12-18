@@ -36,9 +36,9 @@ import qupath.lib.gui.extensions.QuPathExtension;
  * <p>Analysis menus are added under Extensions > PPM Analysis so they are
  * always available, even on workstations without microscope hardware.</p>
  */
-public class SetupPPM implements QuPathExtension, GitHubProject {
+public class PPMExtension implements QuPathExtension, GitHubProject {
 
-    private static final Logger logger = LoggerFactory.getLogger(SetupPPM.class);
+    private static final Logger logger = LoggerFactory.getLogger(PPMExtension.class);
 
     private static final String EXTENSION_NAME = "PPM Analysis Extension";
     private static final String EXTENSION_DESCRIPTION = "Polarized light microscopy (PPM) image analysis for QuPath. "
@@ -84,21 +84,21 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     public void installExtension(QuPathGUI qupath) {
         // Expose the Python environment location in QuPath's Preferences.
         PPMPreferences.installPreferencePane(qupath);
-        String extVersion = GeneralTools.getPackageVersion(SetupPPM.class);
+        String extVersion = GeneralTools.getPackageVersion(PPMExtension.class);
         logger.info("Installing PPM Analysis extension v{}", extVersion != null ? extVersion : "dev");
 
         // Every analysis workflow links against QPSC utility classes (ImageMetadataManager,
         // DocumentationHelper, AffineTransformManager, ForwardPropagationWorkflow). If QPSC
         // is not installed, the menu items would silently throw NoClassDefFoundError when
         // clicked. Detect the missing dependency up front and surface a clear message.
-        QpscStatus qpsc = probeQpsc(SetupPPM.class.getClassLoader());
+        QpscStatus qpsc = probeQpsc(PPMExtension.class.getClassLoader());
         if (qpsc == QpscStatus.MISSING) {
             logger.error(
                     "QPSC extension not found on classpath (probed {}). "
                             + "PPM Analysis menus will be replaced with an install-QPSC placeholder.",
                     QPSC_SENTINEL_CLASS);
             installMissingDependencyMenu(qupath);
-            Platform.runLater(SetupPPM::showMissingQPSCDialog);
+            Platform.runLater(PPMExtension::showMissingQPSCDialog);
             return;
         }
         if (qpsc == QpscStatus.NO_WINDOW_KIT) {
@@ -127,7 +127,7 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
                         createMenuItem("Batch PPM Analysis...", PPMBatchAnalysisWorkflow::run),
                         createMenuItem("Back-Propagate Annotations...", PPMBackPropagationWorkflow::run),
                         new SeparatorMenuItem(),
-                        createMenuItem("PPM Analysis Environment...", SetupPPM::showManageEnvironmentDialog),
+                        createMenuItem("PPM Analysis Environment...", PPMExtension::showManageEnvironmentDialog),
                         createMenuItem(
                                 "Python Console...",
                                 () -> PythonConsoleWindow.getInstance().show()));
@@ -179,7 +179,7 @@ public class SetupPPM implements QuPathExtension, GitHubProject {
     /** The installed QPSC's version from its jar manifest, or "unknown". */
     private static String installedQpscVersion() {
         try {
-            Class<?> c = Class.forName(QPSC_SENTINEL_CLASS, false, SetupPPM.class.getClassLoader());
+            Class<?> c = Class.forName(QPSC_SENTINEL_CLASS, false, PPMExtension.class.getClassLoader());
             String v = GeneralTools.getPackageVersion(c);
             return v == null || v.isBlank() ? "unknown" : v;
         } catch (ClassNotFoundException | NoClassDefFoundError | RuntimeException e) {

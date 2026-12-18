@@ -11,11 +11,11 @@ import qupath.ext.qpsc.utilities.ImageMetadataManager;
  * without the kit (0.14.0 and older) or no QPSC at all is simulated by a class loader that hides
  * those packages.
  */
-class SetupPPMQpscProbeTest {
+class PPMExtensionQpscProbeTest {
 
     /** A loader that delegates to the test's loader but cannot find classes under the prefixes. */
     private static ClassLoader hiding(String... prefixes) {
-        return new ClassLoader(SetupPPMQpscProbeTest.class.getClassLoader()) {
+        return new ClassLoader(PPMExtensionQpscProbeTest.class.getClassLoader()) {
             @Override
             protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
                 for (String p : prefixes) {
@@ -30,26 +30,27 @@ class SetupPPMQpscProbeTest {
 
     @Test
     void qpscWithTheWindowKitIsAccepted() {
-        assertEquals(SetupPPM.QpscStatus.OK, SetupPPM.probeQpsc(SetupPPMQpscProbeTest.class.getClassLoader()));
+        assertEquals(
+                PPMExtension.QpscStatus.OK, PPMExtension.probeQpsc(PPMExtensionQpscProbeTest.class.getClassLoader()));
     }
 
     @Test
     void qpscWithoutQpscStyleIsRefused() {
         assertEquals(
-                SetupPPM.QpscStatus.NO_WINDOW_KIT,
-                SetupPPM.probeQpsc(hiding("qupath.ext.qpsc.ui.style.")),
+                PPMExtension.QpscStatus.NO_WINDOW_KIT,
+                PPMExtension.probeQpsc(hiding("qupath.ext.qpsc.ui.style.")),
                 "a QPSC whose jar has no QpscStyle must not get PPM's menus");
     }
 
     @Test
     void noQpscIsReportedAsMissing() {
-        assertEquals(SetupPPM.QpscStatus.MISSING, SetupPPM.probeQpsc(hiding("qupath.ext.qpsc.")));
+        assertEquals(PPMExtension.QpscStatus.MISSING, PPMExtension.probeQpsc(hiding("qupath.ext.qpsc.")));
     }
 
     /** The probe names real classes, so a rename in QPSC fails here rather than in a user's QuPath. */
     @Test
     void probedClassNamesExistInQpsc() {
-        assertEquals(QpscStyle.class.getName(), SetupPPM.QPSC_STYLE_CLASS);
-        assertEquals(ImageMetadataManager.class.getName(), SetupPPM.QPSC_SENTINEL_CLASS);
+        assertEquals(QpscStyle.class.getName(), PPMExtension.QPSC_STYLE_CLASS);
+        assertEquals(ImageMetadataManager.class.getName(), PPMExtension.QPSC_SENTINEL_CLASS);
     }
 }
