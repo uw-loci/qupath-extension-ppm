@@ -874,22 +874,9 @@ public class ApposePPMService {
      * declining means keep, not ask again every launch.
      */
     private void offerPreviousEnvCleanup() {
-        final Path current = getEnvironmentPath();
-        final String previous = qupath.ext.ppm.PPMPreferences.getEnvLastBuiltDir();
-        qupath.ext.ppm.PPMPreferences.setEnvLastBuiltDir(current.toString());
-        if (previous == null || previous.isBlank() || previous.equals(current.toString())) {
-            return;
-        }
-        try {
-            javafx.application.Platform.runLater(() -> {
-                try {
-                    ApposeEnvLocation.promptCleanup(Path.of(previous), current);
-                } catch (Exception e) {
-                    logger.warn("Previous-environment cleanup prompt failed: {}", e.getMessage());
-                }
-            });
-        } catch (IllegalStateException e) {
-            logger.info("Previous environment at {} left in place (no UI available)", previous);
-        }
+        ApposeEnvLocation.offerPreviousCleanup(
+                getEnvironmentPath(),
+                qupath.ext.ppm.PPMPreferences::getEnvLastBuiltDir,
+                qupath.ext.ppm.PPMPreferences::setEnvLastBuiltDir);
     }
 }
